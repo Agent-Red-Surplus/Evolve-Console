@@ -34,7 +34,7 @@ jobs:
             appId: process.env.FIREBASE_WEB_APP_ID
           };
           fs.writeFileSync("public/js/firebase-config.js",
-            "window.EVOLVE_FIREBASE_CONFIG = " + JSON.stringify(config, null, 2) + ";\n");
+            "window.EVOLVE_FIREBASE_CONFIG = " + JSON.stringify(config, null, 2) + ";" + String.fromCharCode(10));
           NODE
 
       - name: Deploy to Firebase Hosting
