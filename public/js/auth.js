@@ -28,7 +28,7 @@
   const snapshotRef=()=>profileRef().collection("game").doc("current");
   function validateEmail() {
     const value=email.value.trim();
-    if(!value || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(value)) throw new Error("Enter a valid email address.");
+    if(!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error("Enter a valid email address.");
     return value;
   }
   function validatePassword() {
