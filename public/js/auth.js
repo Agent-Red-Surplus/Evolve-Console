@@ -65,12 +65,14 @@
       activeGameKey=await ensureOneGameKey();
       $("game-key-value").textContent=activeGameKey;
       $("game-key-copy").disabled=false;
+      $("game-key-recover").disabled=false;
       sayGame("One permanent cloud key is saved to your account. Attach it in the game on your computer.");
       await loadLatestSnapshot(true);
     }catch(e){
       activeGameKey="";
       $("game-key-value").textContent="Could not load key";
       $("game-key-copy").disabled=true;
+      $("game-key-recover").disabled=false;
       sayGame("Could not create/load your account's cloud key. Firestore rules may need deployment: "+(e.message||"Firestore error"));
     }finally{loadingAccount=false;}
   }
@@ -116,6 +118,7 @@
       activeGameKey="";
       $("game-key-value").textContent="Sign in to create your one cloud key";
       $("game-key-copy").disabled=true;
+      $("game-key-recover").disabled=true;
       say("Signed out.");sayGame("Sign in to view your account cloud key.");
     }
   });
