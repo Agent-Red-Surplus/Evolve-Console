@@ -19,22 +19,24 @@ The game and console are separate Firebase Hosting sites in the same Firebase pr
 
 The console reads the saved game-state object and reports the save version, species, current resource amounts, minimum/maximum storage, Evolve net resource change per second, prestige balances, Hell observations, structure records and totals, technology levels, and statistics. Structure totals sum each sector-level structure's saved count; nested counters are not treated as separate buildings. Tabs switch between Overview, Resources, Prestige, Hell, Buildings, Technologies, Statistics, and Save data. Field interpretation is deliberately conservative: unknown or missing values are not fabricated.
 
-## Game ID and account setup
+## One account cloud key and automatic saves
 
-The game creates a persistent installation ID in that game's browser storage and sends it with live telemetry. The console displays the detected ID. After signing in, use **Use detected game ID** and save settings to link the account to that installation. If browser storage is unavailable, the game uses a temporary ID for that page session.
+After sign-in, the console creates and stores exactly one permanent high-entropy cloud key in the account. The key cannot be regenerated from the UI. Copy it, open Evolve on the computer where the game is running, and click **[Attach Cloud Key]** in the in-game menu. Paste the key once; the game stores it in that browser's local storage.
 
-The Firebase web config is generated during the Hosting workflow from these GitHub repository secrets:
+While the game is running and online, it compresses the current game state and writes a snapshot to Firestore approximately every 15 seconds. The game does not need the console window open. When you sign in to the console on any device, it automatically loads the most recent account snapshot. The live Analytics window remains available for same-browser live viewing.
+
+The game loads the same public Firebase web configuration served by the console site. Firebase browser configuration is public client configuration, not a private credential. The console Hosting workflow generates it from these repository Actions secrets:
 
 - `FIREBASE_WEB_API_KEY`
 - `FIREBASE_WEB_APP_ID`
 
-Add them under **Repository → Settings → Secrets and variables → Actions → New repository secret**. These Firebase browser values are public client configuration; the workflow keeps them out of committed source but they are still visible in the deployed browser app. Never put a Firebase service-account JSON or private key in the web config.
+Never put a Firebase service-account JSON or private key in a browser app.
 
-Cloud snapshots are opt-in. When enabled and the detected game ID matches the account-linked ID, the console stores a latest snapshot in that account's private Firestore document. Firestore security rules must be deployed before cloud reads/writes work.
+Firestore security rules must be deployed for account key creation, cloud reads, and game snapshot writes. The account owns the key and snapshot; the game uses the key as a bearer token to update the snapshot. Keep the key private. Anyone who obtains it could overwrite that game's latest snapshot, but the game cannot read the account profile or cloud save.
 
 ## Privacy
 
-Save decoding and analysis happen locally in the browser. Live telemetry is sent only to the console window opened by the game. Cloud snapshots are not written unless the signed-in user enables them. The console does not need game credentials.
+Save analysis happens locally in the browser. If a cloud key is attached, the running game uploads compressed save-state snapshots to the account's Firestore link document. The console only reads that document for the signed-in account. Do not share the cloud key or include it in public save exports.
 
 ## Development
 
