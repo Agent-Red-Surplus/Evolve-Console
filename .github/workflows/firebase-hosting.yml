@@ -7,6 +7,7 @@ on:
     paths:
       - "public/**"
       - "firebase.json"
+      - "firestore.rules"
       - ".github/workflows/firebase-hosting.yml"
   workflow_dispatch:
 
@@ -17,9 +18,20 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Authenticate for Firestore rules deployment
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ${{ secrets.FIREBASE_PROJECT_ID }}
           channelId: live
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firestore security rules
+        run: firebase deploy --only firestore:rules --project "${{ secrets.FIREBASE_PROJECT_ID }}" --non-interactive
