@@ -1,0 +1,8 @@
+---
+name: Evolve Console
+description: Independent Evolve game analytics dashboard preview
+authors:
+  - Agent Red Surplus
+normalize_css: no
+load_type: d
+...
