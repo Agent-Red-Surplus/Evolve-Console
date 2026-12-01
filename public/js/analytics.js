@@ -173,8 +173,9 @@
     if (event.origin !== GAME_ORIGIN || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
     if (!event.data.state || typeof event.data.state !== "object") return;
     setLiveStatus(true,event.data.sentAt);
+    if(window.updateEvolveLiveGameId) window.updateEvolveLiveGameId(event.data.gameId);
     render(event.data.state,"Live Evolve game");
-    if(window.EvolveCloudSync) window.EvolveCloudSync.saveLiveState(event.data.state,event.data.sentAt);
+    if(window.EvolveCloudSync) window.EvolveCloudSync.saveLiveState(event.data.state,event.data.sentAt,event.data.gameId);
     $("mode").textContent = "LIVE CONNECTED";
     $("save-title").textContent = "Live game state";
     $("import-status").textContent = "Receiving live stats directly from Evolve.";
