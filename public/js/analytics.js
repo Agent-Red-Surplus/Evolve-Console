@@ -168,7 +168,6 @@
     const allFields=flattenAll(g);
     allDataRows=allFields;
     const species=g.race && (g.race.species || g.race.name) || "Unknown";
-    const resourceTotal=resources.reduce((a,r)=>a+(r.amount ?? 0),0);
     const built=buildings.filter(b=>b.count>0).length;
     const meta=[
       metric("Game version",g.version ?? "Not present","Version stored in game state"),
