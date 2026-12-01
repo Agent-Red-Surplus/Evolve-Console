@@ -326,6 +326,8 @@
       pane.classList.toggle("active",active);
     });
   }
+  // Public bridge used by the HTML buttons; reliable on touch browsers too.
+  window.switchAnalyticsTab = activateAnalyticsTab;
   // Use delegated capture-phase handling so tab clicks still work if the
   // live renderer refreshes content or individual controls are re-created.
   document.addEventListener("click",event=>{
