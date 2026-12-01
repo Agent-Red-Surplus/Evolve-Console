@@ -12,7 +12,27 @@
 <header class="top"><div class="brand"><div class="logo">E</div><div><h1>Evolve Console</h1><p>Live telemetry from your Evolve Idle game</p></div></div><div class="pill" id="mode">CONNECTING</div></header>
 <section class="hero"><h2>Live game analytics</h2><p>Open this console using the <strong>[Analytics]</strong> control in your Evolve game. Stats stream directly from the running game; no repeated save exports or uploads are needed.</p></section>
 <div class="notice" id="demo-banner"><strong id="connection-heading">Waiting for Evolve…</strong> Keep the game open and launch this console from its [Analytics] control. Live data stays in your browser and is not uploaded. Manual import remains available as a fallback.</div>
-<section class="section"><h3>Manual import fallback</h3><span class="muted">Only needed if live connection is unavailable</span></section>
+<section class="section"><h3>Account & cloud save</h3><span class="muted">Sign in to prepare cross-device sync</span></section>
+<section class="panel" id="account-panel">
+ <p class="muted" id="auth-description">Create an account or sign in. Password reset emails are available. Google sign-in can be enabled in Firebase.</p>
+ <div id="auth-form">
+  <label class="muted" for="auth-username">Username (for new accounts)</label>
+  <input id="auth-username" autocomplete="nickname" placeholder="Display username" style="width:100%;margin:6px 0 12px;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit">
+  <label class="muted" for="auth-email">Email</label>
+  <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%;margin:6px 0 12px;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit">
+  <label class="muted" for="auth-password">Password</label>
+  <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;margin:6px 0 12px;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit">
+  <div class="actions">
+   <button class="btn primary" id="auth-signin">Sign in</button>
+   <button class="btn" id="auth-signup">Create account</button>
+   <button class="btn" id="auth-reset">Reset password</button>
+   <button class="btn" id="auth-google">Continue with Google</button>
+  </div>
+ </div>
+ <div id="auth-signed-in" hidden><strong id="auth-user-label"></strong><div class="actions"><button class="btn" id="auth-signout">Sign out</button></div></div>
+ <p class="status" id="auth-status" aria-live="polite">Authentication setup is pending.</p>
+</section>
+\n<section class="section"><h3>Manual import fallback</h3><span class="muted">Only needed if live connection is unavailable</span></section>
 <div class="import-grid">
  <div class="panel"><h4 class="subheading">Upload export file</h4><p class="muted">Choose a .txt or .json file containing the complete Evolve export.</p><label class="btn primary" for="save-file">Choose save file</label><input id="save-file" type="file" accept=".txt,.json,text/plain,application/json"><div class="status" id="import-status" aria-live="polite">No save imported.</div></div>
  <div class="panel"><h4 class="subheading">Paste export text</h4><textarea id="save-text" spellcheck="false" placeholder="Paste the complete compressed Evolve export here..."></textarea><div class="actions"><button class="btn primary" id="decode-button">Decode save</button><button class="btn" id="reset-button">Clear / reset</button></div></div>
@@ -34,5 +54,8 @@
 </section>
 <footer>Independent project · Evolve save data stays in this browser · No game account or credentials required</footer>
 </main>
-<script src="js/lz-string.min.js"></script><script src="js/analytics.js"></script>
+<script src="js/lz-string.min.js"></script><script src="js/analytics.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="js/firebase-config.js"></script><script src="js/auth.js"></script>
+
 </body></html>
