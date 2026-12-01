@@ -10,7 +10,11 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if signedInAs(userId);
-      allow create, update: if signedInAs(userId)
+      allow create: if signedInAs(userId)
+        && request.resource.data.keys().hasOnly(['gameKey', 'updatedAt'])
+        && validGameKey(request.resource.data.gameKey)
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedInAs(userId)
         && request.resource.data.keys().hasOnly(['gameKey', 'updatedAt'])
         && validGameKey(request.resource.data.gameKey)
         && request.resource.data.updatedAt == request.time
