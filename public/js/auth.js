@@ -74,6 +74,15 @@
       sayGame("Could not create/load your account's cloud key. Firestore rules may need deployment: "+(e.message||"Firestore error"));
     }finally{loadingAccount=false;}
   }
+  $("game-key-recover").addEventListener("click",()=>run(async()=>{
+    if(!auth.currentUser)throw new Error("Sign in to recover your account cloud key.");
+    activeGameKey=await ensureOneGameKey();
+    $("game-key-value").textContent=activeGameKey;
+    $("game-key-copy").disabled=false;
+    $("game-key-recover").disabled=false;
+    sayGame("Recovered the same permanent cloud key from your account. No new key was generated.");
+    await loadLatestSnapshot(false);
+  }));
   $("game-key-copy").addEventListener("click",()=>run(async()=>{
     if(!validKey(activeGameKey))throw new Error("Your account cloud key is not ready.");
     await navigator.clipboard.writeText(activeGameKey);
