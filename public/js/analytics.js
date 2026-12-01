@@ -314,22 +314,25 @@
   }
 
   function activateAnalyticsTab(name) {
-    const validTabs = [...document.querySelectorAll("[data-analytics-tab]")];
-    if (!validTabs.some(button => button.dataset.analyticsTab === name)) return;
-    validTabs.forEach(button => {
-      const active = button.dataset.analyticsTab === name;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-selected", active ? "true" : "false");
-      button.tabIndex = active ? 0 : -1;
+    const buttons = Array.from(document.querySelectorAll("[data-analytics-tab]"));
+    const panes = Array.from(document.querySelectorAll("[data-analytics-pane]"));
+    if (!buttons.some(button => button.dataset.analyticsTab === name)) return;
+    buttons.forEach(button => {
+      const selected = button.dataset.analyticsTab === name;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-selected", selected ? "true" : "false");
+      button.tabIndex = selected ? 0 : -1;
     });
-    document.querySelectorAll("[data-analytics-pane]").forEach(pane => {
-      const active = pane.dataset.analyticsPane === name;
-      pane.hidden = !active;
-      pane.classList.toggle("active", active);
-      // Explicit display avoids mobile Safari inconsistencies between the
-      // hidden attribute and stylesheet-driven tab visibility.
-      pane.style.display = active ? "block" : "none";
+    panes.forEach(pane => {
+      const selected = pane.dataset.analyticsPane === name;
+      pane.hidden = !selected;
+      pane.setAttribute("aria-hidden", selected ? "false" : "true");
+      pane.classList.toggle("active", selected);
+      pane.style.setProperty("display", selected ? "block" : "none", "important");
+      pane.style.setProperty("visibility", selected ? "visible" : "hidden", "important");
     });
+    const selectedPane = document.querySelector('[data-analytics-pane="' + name + '"]');
+    if (selectedPane) selectedPane.scrollIntoView({ block: "nearest", behavior: "auto" });
   }
   // Public bridge used by the HTML buttons; reliable on touch browsers too.
   window.switchAnalyticsTab = activateAnalyticsTab;
