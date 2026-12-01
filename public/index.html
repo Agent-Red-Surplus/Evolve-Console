@@ -6,6 +6,18 @@
 <style>
 :root{color-scheme:dark;--bg:#0b1017;--panel:#121d29;--panel2:#172637;--line:#293b4f;--text:#e9f0f7;--muted:#9aacc0;--accent:#73dfb9;--blue:#8dbdff;--warn:#f0c875}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#1b3446 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}.shell{max-width:1250px;margin:auto;padding:26px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:12px}.logo{width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#73dfb9,#639fe9);display:grid;place-items:center;color:#09221b;font-weight:900;font-size:21px}.brand h1{font-size:20px;margin:0}.brand p{margin:1px 0 0;color:var(--muted);font-size:12px}.pill{border:1px solid #315e50;color:var(--accent);background:#142b27;border-radius:30px;padding:6px 11px;font-size:11px;font-weight:800;letter-spacing:.5px}.hero h2{font-size:28px;margin:0 0 4px}.hero p{color:var(--muted);margin:0;max-width:760px}.notice{background:#202c39;border:1px solid #34485d;border-radius:12px;padding:13px 15px;color:#c4d2df;font-size:13px;margin:20px 0}.notice strong{color:var(--text)}.section{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:25px 0 12px}.section h3{font-size:16px;margin:0}.muted{color:var(--muted);font-size:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.btn{display:inline-block;border:1px solid #3b5268;background:#1b2c3d;color:var(--text);padding:9px 13px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}.btn.primary{background:#b5f1d9;border-color:#b5f1d9;color:#09251e;font-weight:800}.btn:hover{filter:brightness(1.1)}input[type=file]{display:none}textarea{width:100%;min-height:112px;resize:vertical;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:12px/1.5 ui-monospace,monospace}code{color:#b6d5ff}.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric-card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.metric-value{font-size:23px;font-weight:800;overflow-wrap:anywhere;margin:5px 0}.metric-sub{margin-top:2px}.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.table-scroll{overflow:auto;max-height:420px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0;background:var(--panel)}td:nth-child(n+2){font-variant-numeric:tabular-nums}.status{color:var(--accent);font-size:12px;margin-top:10px;min-height:18px}.subheading{font-size:14px;margin:0 0 12px}.empty{padding:18px 0}.hidden{display:none!important}footer{color:#718398;font-size:12px;text-align:center;margin-top:28px}@media(max-width:850px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.data-grid,.import-grid{grid-template-columns:1fr}}@media(max-width:520px){.shell{padding:19px 13px 40px}.top{align-items:flex-start}.hero h2{font-size:23px}.panel{padding:14px}.metric-grid{gap:8px}.metric-card{padding:12px}.metric-value{font-size:20px}}
+
+.analytics-tabs{display:flex;gap:3px;overflow-x:auto;border-bottom:1px solid var(--line);margin:22px 0 16px;padding:0 2px;scrollbar-width:thin}
+.analytics-tab{flex:0 0 auto;border:1px solid transparent;border-bottom:3px solid transparent;background:transparent;color:var(--muted);padding:11px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap}
+.analytics-tab:hover{color:var(--text);background:#172330}
+.analytics-tab.active{color:var(--accent);background:var(--panel);border-color:var(--line);border-bottom-color:var(--accent)}
+.analytics-pane{display:none;min-width:0}
+.analytics-pane.active{display:block}
+.analytics-pane[hidden]{display:none!important}
+.analytics-pane .section{margin-top:20px}
+.analytics-note{border:1px solid var(--line);background:#101a25;border-radius:10px;padding:12px 14px;color:var(--muted);font-size:12px;margin:0 0 14px}
+.analytics-note strong{color:var(--text)}
+
 </style>
 </head>
 <body><main class="shell">
@@ -38,21 +50,69 @@
  <div class="panel"><h4 class="subheading">Paste export text</h4><textarea id="save-text" spellcheck="false" placeholder="Paste the complete compressed Evolve export here..."></textarea><div class="actions"><button class="btn primary" id="decode-button">Decode save</button><button class="btn" id="reset-button">Clear / reset</button></div></div>
 </div>
 <section id="save-results" hidden>
- <div class="section"><h3>Save overview</h3><span class="muted" id="save-title"></span></div>
- <div class="metric-grid" id="save-meta"></div>
- <div class="section"><h3>Resources</h3><span class="muted">The “base trade value” is Evolve’s per-unit valuation—not your current amount or a starting balance. Amount owned and storage capacity are separate.</span></div>
- <div class="panel" id="resource-summary"></div>
- <section><div class="section"><h3>Prestige currencies</h3><span class="muted">Each named prestige currency is shown separately from ordinary resource stockpiles.</span></div><div class="panel" id="prestige-summary"></div></section>
- <div class="data-grid">
-  <section><div class="section"><h3>Buildings & structures</h3></div><div class="panel" id="building-summary"></div></section>
-  <section><div class="section"><h3>Technologies</h3></div><div class="panel" id="tech-summary"></div></section>
- </div>
- <section><div class="section"><h3>Game progression</h3><span class="muted">Race, evolution, genes, prestige, and other nested fields</span></div><div class="panel" id="progress-summary"></div></section>
- <section><div class="section"><h3>Game statistics</h3><span class="muted">Nested statistics recorded by Evolve</span></div><div class="panel" id="stats-summary"></div></section>
- <section><div class="section"><h3>Complete game-state explorer</h3><span class="muted" id="all-data-count">All saved fields</span></div><div class="panel"><p class="muted">Search every field received from Evolve, including settings, nested systems, history, and fields not yet mapped into the summary tables.</p><input id="data-filter" type="search" placeholder="Filter by field path or value" style="width:100%;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit;margin-bottom:12px"><div id="all-data-summary"></div></div></section>
- <div class="actions"><button class="btn" id="download-json">Download decoded JSON</button><button class="btn" id="reset-button-bottom" onclick="document.getElementById('reset-button').click()">Remove imported save</button></div>
+ <nav class="analytics-tabs" role="tablist" aria-label="Evolve game sections">
+  <button type="button" class="analytics-tab active" id="analytics-tab-overview" role="tab" aria-selected="true" aria-controls="analytics-pane-overview" data-analytics-tab="overview">Overview</button>
+  <button type="button" class="analytics-tab" id="analytics-tab-resources" role="tab" aria-selected="false" aria-controls="analytics-pane-resources" data-analytics-tab="resources">Resources</button>
+  <button type="button" class="analytics-tab" id="analytics-tab-prestige" role="tab" aria-selected="false" aria-controls="analytics-pane-prestige" data-analytics-tab="prestige">Prestige</button>
+  <button type="button" class="analytics-tab" id="analytics-tab-hell" role="tab" aria-selected="false" aria-controls="analytics-pane-hell" data-analytics-tab="hell">Hell</button>
+  <button type="button" class="analytics-tab" id="analytics-tab-buildings" role="tab" aria-selected="false" aria-controls="analytics-pane-buildings" data-analytics-tab="buildings">Buildings</button>
+  <button type="button" class="analytics-tab" id="analytics-tab-tech" role="tab" aria-selected="false" aria-controls="analytics-pane-tech" data-analytics-tab="tech">Technologies</button>
+  <button type="button" class="analytics-tab" id="analytics-tab-stats" role="tab" aria-selected="false" aria-controls="analytics-pane-stats" data-analytics-tab="stats">Statistics</button>
+  <button type="button" class="analytics-tab" id="analytics-tab-save" role="tab" aria-selected="false" aria-controls="analytics-pane-save" data-analytics-tab="save">Save data</button>
+ </nav>
+
+ <section class="analytics-pane active" id="analytics-pane-overview" role="tabpanel" aria-labelledby="analytics-tab-overview" data-analytics-pane="overview">
+  <div class="section"><h3>Game overview</h3><span class="muted" id="save-title"></span></div>
+  <div class="metric-grid" id="save-meta"></div>
+  <div class="analytics-note" style="margin-top:14px"><strong>Live state:</strong> Values are read from Evolve's current game state. Resource capacity is not treated as owned stock; net rate includes production minus consumption.</div>
+ </section>
+
+ <section class="analytics-pane" id="analytics-pane-resources" role="tabpanel" aria-labelledby="analytics-tab-resources" data-analytics-pane="resources" hidden>
+  <div class="section"><h3>Resources</h3><span class="muted">Every resource entry in the current game state</span></div>
+  <div class="analytics-note"><strong>Net change / second</strong> is the rate Evolve displays beside a resource: positive means the amount is rising; negative means it is being consumed. A negative maximum means Evolve does not use a normal storage cap for that resource.</div>
+  <div class="panel" id="resource-summary"></div>
+ </section>
+
+ <section class="analytics-pane" id="analytics-pane-prestige" role="tabpanel" aria-labelledby="analytics-tab-prestige" data-analytics-pane="prestige" hidden>
+  <div class="section"><h3>Prestige currencies</h3><span class="muted">Separate from ordinary resource stockpiles</span></div>
+  <div class="panel" id="prestige-summary"></div>
+ </section>
+
+ <section class="analytics-pane" id="analytics-pane-hell" role="tabpanel" aria-labelledby="analytics-tab-hell" data-analytics-pane="hell" hidden>
+  <div class="section"><h3>Hell conditions & observations</h3><span class="muted">Game values, not guessed labels</span></div>
+  <div class="analytics-note"><strong>Soul Gem estimate:</strong> calculated from Evolve's recorded Hell observation gem totals and observed game-days (5 seconds per game-day). It is a stochastic average, not a guaranteed drop rate. Reset the in-game Hell observation period after changing your setup for a more useful current estimate.</div>
+  <div class="panel" id="hell-summary"></div>
+  <div class="section"><h3>Hell research</h3><span class="muted">Exact Hell-prefixed technology keys</span></div>
+  <div class="panel" id="hell-tech-summary"></div>
+  <div class="section"><h3>Portal / Hell structures</h3><span class="muted">Recorded structure counts and activation</span></div>
+  <div class="panel" id="hell-structures-summary"></div>
+ </section>
+
+ <section class="analytics-pane" id="analytics-pane-buildings" role="tabpanel" aria-labelledby="analytics-tab-buildings" data-analytics-pane="buildings" hidden>
+  <div class="section"><h3>Buildings & structures</h3><span class="muted">Sector and exact saved building path</span></div>
+  <div class="panel" id="building-summary"></div>
+ </section>
+
+ <section class="analytics-pane" id="analytics-pane-tech" role="tabpanel" aria-labelledby="analytics-tab-tech" data-analytics-pane="tech" hidden>
+  <div class="section"><h3>Technologies</h3><span class="muted">Exact technology key and saved level</span></div>
+  <div class="panel" id="tech-summary"></div>
+  <div class="section"><h3>Game progression</h3><span class="muted">Race, evolution, genes, prestige, and other progression fields</span></div>
+  <div class="panel" id="progress-summary"></div>
+ </section>
+
+ <section class="analytics-pane" id="analytics-pane-stats" role="tabpanel" aria-labelledby="analytics-tab-stats" data-analytics-pane="stats" hidden>
+  <div class="section"><h3>Game statistics</h3><span class="muted">Exact statistic paths and recorded values</span></div>
+  <div class="panel" id="stats-summary"></div>
+ </section>
+
+ <section class="analytics-pane" id="analytics-pane-save" role="tabpanel" aria-labelledby="analytics-tab-save" data-analytics-pane="save" hidden>
+  <div class="section"><h3>Complete game-state explorer</h3><span class="muted" id="all-data-count">All saved fields</span></div>
+  <div class="panel"><p class="muted">Search every field received from Evolve, including settings, nested systems, history, and fields not yet mapped into the main tabs.</p><input id="data-filter" type="search" placeholder="Search exact field name or value" style="width:100%;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit;margin-bottom:12px"><div id="all-data-summary"></div></div>
+  <div class="actions"><button class="btn" id="download-json">Download decoded JSON</button><button class="btn" id="reset-button-bottom" onclick="document.getElementById('reset-button').click()">Remove imported save</button></div>
+ </section>
  <p class="muted" id="save-status"></p>
 </section>
+
 <footer>Independent project · Evolve save data stays in this browser · No game account or credentials required</footer>
 </main>
 <script src="js/lz-string.min.js"></script><script src="js/analytics.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
