@@ -13,9 +13,9 @@
   const fmt = (v) => {
     if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
     const n = Number(v), a = Math.abs(n);
-    if (a >= 1000) return new Intl.NumberFormat(undefined, { notation:"compact", compactDisplay:"short", maximumFractionDigits:2 }).format(n);
-    if (a > 0 && a < 0.001) return n.toExponential(2);
-    return new Intl.NumberFormat(undefined, { maximumFractionDigits:a < 1 ? 4 : 2, minimumFractionDigits:0 }).format(n);
+    if (a >= 1e9) return new Intl.NumberFormat(undefined, { notation:"compact", compactDisplay:"short", maximumFractionDigits:2 }).format(n);
+    if (a > 0 && a < 1e-7) return n.toExponential(2);
+    return new Intl.NumberFormat(undefined, { maximumFractionDigits:a < 1 ? 6 : 2, minimumFractionDigits:0 }).format(n);
   };
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const entries = (o) => isRecord(o) ? Object.entries(o) : [];
