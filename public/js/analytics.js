@@ -113,28 +113,26 @@
   // Evolve building state is initialized by initStruct() from struct().d and
   // saved under global[sector][building], with count inside the d object.
   // Detect that real schema across all game sectors, including nested additions.
+  // Evolve stores actual structure records directly under each sector, usually
+  // as { count, on, ... }; some older/imported records may wrap that in .d.
+  // Only inspect sector-level records: nested counters (ranks, missions, etc.)
+  // are not separate buildings and must not inflate the total.
   function analyzeBuildings(g) {
-    const sectorNames = ["city","space","interstellar","portal","eden","tauceti","civic"];
+    const sectorNames = ["city","space","interstellar","galaxy","portal","eden","tauceti","civic"];
     const found = [];
-    const seen = new WeakSet();
-    function walk(value, sector, path) {
-      if (!isRecord(value) || seen.has(value)) return;
-      seen.add(value);
-      const data = isRecord(value.d) ? value.d : value;
-      const count = num(data.count);
-      const hasBuildingShape = isRecord(value.d) && count !== null;
-      if (hasBuildingShape || (!isRecord(value.d) && Object.prototype.hasOwnProperty.call(value,"count") && count !== null)) {
+    for (const sector of sectorNames) {
+      for (const [name,value] of entries(g[sector])) {
+        if (!isRecord(value)) continue;
+        const data = isRecord(value.d) ? value.d : value;
+        if (!Object.prototype.hasOwnProperty.call(data,"count")) continue;
+        const count = num(data.count);
+        if (count === null) continue;
         found.push({
-          sector, name:path, count:count ?? 0, on:num(data.on),
+          sector, name, count, on:num(data.on),
           details:Object.fromEntries(Object.entries(data).filter(([k])=>!["count","on"].includes(k)))
         });
       }
-      for (const [key,child] of Object.entries(value)) {
-        if (key === "d" || key === "p") continue;
-        if (isRecord(child)) walk(child,sector,path ? path+"."+key : key);
-      }
     }
-    for (const sector of sectorNames) walk(g[sector],sector,"");
     return found;
   }
 
@@ -210,13 +208,13 @@
     const allFields=flattenAll(g);
     allDataRows=allFields;
     const species=g.race && (g.race.species || g.race.name) || "Unknown";
-    const built=buildings.filter(b=>b.count>0).length;
+    const built=buildings.reduce((sum,b)=>sum+Math.max(0,b.count),0);
     const meta=[
       metric("Game version",g.version ?? "Not present","Version stored in game state"),
       metric("Species",species,"Current race"),
       metric("Resource types",fmt(resources.length),"Every entry in global.resource"),
-      metric("Building types",fmt(buildings.length),"Every initialized structure detected"),
-      metric("Built structures",fmt(built),"Structures with count above zero"),
+      metric("Structure types",fmt(buildings.length),"Initialized sector-level structure records"),
+      metric("Total buildings / structures",fmt(built),"Sum of owned structure counts across all sectors"),
       metric("Technologies",fmt(technologies.length),"Every entry in global.tech"),
       metric("Indexed fields",fmt(allFields.length),"Complete recursive game-state index"),
       metric("Game days",fmt(num(g.stats?.days) ?? 0),"Recorded in game statistics")
@@ -328,8 +326,28 @@
       pane.classList.toggle("active",active);
     });
   }
-  document.querySelectorAll("[data-analytics-tab]").forEach(button=>{
-    button.addEventListener("click",()=>activateAnalyticsTab(button.dataset.analyticsTab));
+  // Use delegated capture-phase handling so tab clicks still work if the
+  // live renderer refreshes content or individual controls are re-created.
+  document.addEventListener("click",event=>{
+    const button=event.target && event.target.closest ? event.target.closest("[data-analytics-tab]") : null;
+    if(!button) return;
+    event.preventDefault();
+    activateAnalyticsTab(button.dataset.analyticsTab);
+  },true);
+  document.addEventListener("keydown",event=>{
+    const button=event.target && event.target.closest ? event.target.closest("[data-analytics-tab]") : null;
+    if(!button) return;
+    const tabs=[...document.querySelectorAll("[data-analytics-tab]")];
+    const index=tabs.indexOf(button);
+    let next=index;
+    if(event.key==="ArrowRight") next=(index+1)%tabs.length;
+    else if(event.key==="ArrowLeft") next=(index-1+tabs.length)%tabs.length;
+    else if(event.key==="Home") next=0;
+    else if(event.key==="End") next=tabs.length-1;
+    else return;
+    event.preventDefault();
+    activateAnalyticsTab(tabs[next].dataset.analyticsTab);
+    tabs[next].focus();
   });
   activateAnalyticsTab("overview");
 
