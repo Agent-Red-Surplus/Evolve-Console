@@ -58,7 +58,7 @@
       cores:"AI Cores", ai_core:"AI Cores", soul_gem:"Soul Gems",
       servant:"Servants", pillar:"Pillars", elysium:"Elysium"
     };
-    return names[String(key).toLowerCase()] || String(key).replace(/[_-]+/g," ").replace(/\\b\\w/g,m=>m.toUpperCase());
+    return names[String(key).toLowerCase()] || String(key).replace(/[_-]+/g," ").replace(/\b\w/g,m=>m.toUpperCase());
   }
 
   // Prestige currencies are stored separately from ordinary resources.
