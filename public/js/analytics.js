@@ -173,7 +173,10 @@
     if (event.origin !== GAME_ORIGIN || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
     if (!event.data.state || typeof event.data.state !== "object") return;
     setLiveStatus(true,event.data.sentAt);
-    if(window.updateEvolveLiveGameId) window.updateEvolveLiveGameId(event.data.gameId);
+    const receivedGameId=typeof event.data.gameId==="string" && /^EV-[A-F0-9]{32}$/.test(event.data.gameId) ? event.data.gameId : "";
+    $("live-game-id-value").textContent=receivedGameId || "Game ID unavailable";
+    $("live-game-id-status").textContent=receivedGameId ? "ID received from the running game." : "This game build did not send a valid installation ID.";
+    if(window.updateEvolveLiveGameId) window.updateEvolveLiveGameId(receivedGameId);
     render(event.data.state,"Live Evolve game");
     if(window.EvolveCloudSync) window.EvolveCloudSync.saveLiveState(event.data.state,event.data.sentAt,event.data.gameId);
     $("mode").textContent = "LIVE CONNECTED";
