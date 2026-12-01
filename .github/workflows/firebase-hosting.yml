@@ -18,6 +18,25 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Generate Firebase web configuration from repository secrets
+        env:
+          FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          FIREBASE_WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
+        run: |
+          test -n "$FIREBASE_WEB_API_KEY" || (echo "Missing FIREBASE_WEB_API_KEY repository secret" && exit 1)
+          test -n "$FIREBASE_WEB_APP_ID" || (echo "Missing FIREBASE_WEB_APP_ID repository secret" && exit 1)
+          node <<'NODE'
+          const fs = require('fs');
+          const config = {
+            apiKey: process.env.FIREBASE_WEB_API_KEY,
+            authDomain: "evolve-console-d6d9e.firebaseapp.com",
+            projectId: "evolve-console-d6d9e",
+            appId: process.env.FIREBASE_WEB_APP_ID
+          };
+          fs.writeFileSync("public/js/firebase-config.js",
+            "window.EVOLVE_FIREBASE_CONFIG = " + JSON.stringify(config, null, 2) + ";\\n");
+          NODE
+
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
