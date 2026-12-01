@@ -102,7 +102,7 @@
     );
     return {
       unlocked: hellTech.length > 0 || isRecord(portal.fortress) || isRecord(portal.observe),
-      threat, threatLevel, minionsCount:num(minions.count), demonSpawns:num(minions.spawns),
+      threat, threatLevel, walls:num(portal.fortress && portal.fortress.walls), garrison:num(portal.fortress && portal.fortress.garrison), patrols:num(portal.fortress && portal.fortress.patrols), patrolSize:num(portal.fortress && portal.fortress.patrol_size), biome:(g.city && g.city.biome) || null, minionsCount:num(minions.count), demonSpawns:num(minions.spawns),
       periodDays, totalDays, periodKills:killCount(period), totalKills:killCount(total),
       periodGems:gemCount(period), totalGems:gemCount(total), sampleDays, sampleGems,
       gemRate, sampleName:periodDays > 0 ? "Observation period" : "Total observation history",
@@ -206,7 +206,7 @@
     const hell=analyzeHell(g);
     const buildings=analyzeBuildings(g);
     const technologies=entries(g.tech).map(([name,level])=>({name,level:num(level),raw:level}));
-    const stats=flattenAll(g.stats || {});
+    const stats=flattenAll(g.stats || {}).map(([path,value])=>["global.stats."+path,value]);
     const allFields=flattenAll(g);
     allDataRows=allFields;
     const species=g.race && (g.race.species || g.race.name) || "Unknown";
@@ -249,7 +249,13 @@
       ["Hell condition / exact game statistic","Current value"],
       [
         ["Hell state",hell.unlocked?"Hell data unlocked / present":"Hell data not present in this save"],
+        ["Current biome (global.city.biome)",hell.biome===null?"Not recorded":hell.biome],
+        ["Hellscape biome active",hell.biome==="hellscape"?"Yes":"No"],
         ["Fortress threat (global.portal.fortress.threat)",hell.threat===null?"Not recorded":fmt(hell.threat)],
+        ["Fortress wall integrity (global.portal.fortress.walls)",hell.walls===null?"Not recorded":fmt(hell.walls)+"%"],
+        ["Fortress garrison size (global.portal.fortress.garrison)",hell.garrison===null?"Not recorded":fmt(hell.garrison)],
+        ["Hell patrol count (global.portal.fortress.patrols)",hell.patrols===null?"Not recorded":fmt(hell.patrols)],
+        ["Soldiers per Hell patrol (global.portal.fortress.patrol_size)",hell.patrolSize===null?"Not recorded":fmt(hell.patrolSize)],
         ["Fortress threat tier (Evolve threshold)",hell.threatLevel===null?"Not recorded":"Tier "+hell.threatLevel],
         ["Minions system count (global.portal.minions.count)",hell.minionsCount===null?"Not recorded":fmt(hell.minionsCount)],
         ["Demon spawns recorded (global.portal.minions.spawns)",hell.demonSpawns===null?"Not recorded":fmt(hell.demonSpawns)],
@@ -268,13 +274,13 @@
 
     $("hell-tech-summary").innerHTML=renderTable(
       ["Hell technology / condition name","Research level / saved value"],
-      hell.hellTech.map(([key,value])=>[key.replace(/[_-]+/g," ").replace(/\\b\\w/g,m=>m.toUpperCase()),num(value)===null?displayValue(value):fmt(value)]),
+      hell.hellTech.map(([key,value])=>[key.replace(/[_-]+/g," ").replace(/\b\w/g,m=>m.toUpperCase()),num(value)===null?displayValue(value):fmt(value)]),
       "No Hell-prefixed technologies are recorded."
     );
 
     $("hell-structures-summary").innerHTML=renderTable(
       ["Hell / Portal structure name","Built count","Active count","Rank"],
-      hell.hellStructures.map(([key,value])=>[key.replace(/[_-]+/g," ").replace(/\\b\\w/g,m=>m.toUpperCase()),num(value.count)===null?"—":fmt(value.count),num(value.on)===null?"—":fmt(value.on),num(value.rank)===null?"—":fmt(value.rank)]),
+      hell.hellStructures.map(([key,value])=>[key.replace(/[_-]+/g," ").replace(/\b\w/g,m=>m.toUpperCase()),num(value.count)===null?"—":fmt(value.count),num(value.on)===null?"—":fmt(value.on),num(value.rank)===null?"—":fmt(value.rank)]),
       "No Hell / Portal structure counts are recorded."
     );
 
@@ -297,7 +303,7 @@
       technologies.map(t=>[t.name,t.level===null?displayValue(t.raw):fmt(t.level)]),
       "No technology entries found in global.tech.");
 
-    $("stats-summary").innerHTML=renderTable(["Statistic path","Value"],stats,
+    $("stats-summary").innerHTML=renderTable(["Exact global.stats path","Recorded value"],stats,
       "No statistics found in global.stats.");
 
     $("all-data-count").textContent=allFields.length.toLocaleString()+" fields";
