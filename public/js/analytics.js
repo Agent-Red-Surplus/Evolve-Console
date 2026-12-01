@@ -174,6 +174,7 @@
     if (!event.data.state || typeof event.data.state !== "object") return;
     setLiveStatus(true,event.data.sentAt);
     render(event.data.state,"Live Evolve game");
+    if(window.EvolveCloudSync) window.EvolveCloudSync.saveLiveState(event.data.state,event.data.sentAt);
     $("mode").textContent = "LIVE CONNECTED";
     $("save-title").textContent = "Live game state";
     $("import-status").textContent = "Receiving live stats directly from Evolve.";
@@ -181,6 +182,18 @@
   if (window.opener && !window.opener.closed) {
     window.opener.postMessage({type:"EVOLVE_CONSOLE_READY"},GAME_ORIGIN);
   }
+
+  window.importCloudSnapshot = function(state,savedAt,gameId) {
+    if(liveConnected || !state || typeof state!=="object") return false;
+    render(state,"Cloud snapshot · "+(gameId || "linked game"));
+    $("mode").textContent="CLOUD SNAPSHOT";
+    $("mode").style.borderColor="#315e50";
+    $("mode").style.color="var(--accent)";
+    $("connection-heading").textContent="Cloud snapshot imported.";
+    $("demo-banner").hidden=false;
+    $("save-status").textContent="Cloud save · Last updated "+(savedAt instanceof Date?savedAt.toLocaleString():new Date(savedAt || Date.now()).toLocaleString())+" · Game ID "+(gameId || "linked");
+    return true;
+  };
 
   function metric(label,value,sub="") {
     return '<article class="metric-card"><div class="muted">'+esc(label)+'</div><div class="metric-value">'+esc(value)+'</div><div class="muted metric-sub">'+esc(sub)+'</div></article>';
