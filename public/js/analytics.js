@@ -314,16 +314,21 @@
   }
 
   function activateAnalyticsTab(name) {
-    document.querySelectorAll("[data-analytics-tab]").forEach(button=>{
-      const active=button.dataset.analyticsTab===name;
-      button.classList.toggle("active",active);
-      button.setAttribute("aria-selected",active?"true":"false");
-      button.tabIndex=active?0:-1;
+    const validTabs = [...document.querySelectorAll("[data-analytics-tab]")];
+    if (!validTabs.some(button => button.dataset.analyticsTab === name)) return;
+    validTabs.forEach(button => {
+      const active = button.dataset.analyticsTab === name;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+      button.tabIndex = active ? 0 : -1;
     });
-    document.querySelectorAll("[data-analytics-pane]").forEach(pane=>{
-      const active=pane.dataset.analyticsPane===name;
-      pane.hidden=!active;
-      pane.classList.toggle("active",active);
+    document.querySelectorAll("[data-analytics-pane]").forEach(pane => {
+      const active = pane.dataset.analyticsPane === name;
+      pane.hidden = !active;
+      pane.classList.toggle("active", active);
+      // Explicit display avoids mobile Safari inconsistencies between the
+      // hidden attribute and stylesheet-driven tab visibility.
+      pane.style.display = active ? "block" : "none";
     });
   }
   // Public bridge used by the HTML buttons; reliable on touch browsers too.
