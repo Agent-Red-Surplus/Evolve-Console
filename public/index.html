@@ -23,11 +23,10 @@
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">E</div><div><h1>Evolve Console</h1><p>Live telemetry from your Evolve Idle game</p></div></div><div class="pill" id="mode">CONNECTING</div></header>
 <section class="hero"><h2>Live game analytics</h2><p>Open this console using the <strong>[Analytics]</strong> control in your Evolve game. Stats stream directly from the running game; no repeated save exports or uploads are needed.</p></section>
-<section class="panel" id="live-game-id-panel" style="margin-top:18px"><div class="muted">Detected game installation ID</div><div id="live-game-id-value" style="font:700 18px ui-monospace,monospace;overflow-wrap:anywhere;margin:5px 0">Waiting for game…</div><p class="muted" id="live-game-id-status">Launch this console from your game’s [Analytics] menu to receive its ID.</p></section>
-<div class="notice" id="demo-banner"><strong id="connection-heading">Waiting for Evolve…</strong> Keep the game open and launch this console from its [Analytics] control. Live data stays in your browser and is not uploaded. Manual import remains available as a fallback.</div>
-<section class="section"><h3>Account sign-in</h3><span class="muted">Authentication only · cloud save sync is not enabled</span></section>
+<div class="notice" id="demo-banner"><strong id="connection-heading">Waiting for Evolve…</strong> Your game uploads its latest state to your account cloud key while it is running. The console automatically loads the most recent snapshot when you sign in, even from another device. Manual import remains available as a fallback.</div>
+<section class="section"><h3>Account sign-in</h3><span class="muted">Sign in to access your saved game</span></section>
 <section class="panel" id="account-panel">
- <p class="muted" id="auth-description">Create an account or sign in. Password reset emails are available. Google sign-in can be enabled in Firebase.</p>
+ <p class="muted" id="auth-description">Create an account or sign in. Your account will have one permanent cloud key.</p>
  <div id="auth-form">
   <label class="muted" for="auth-username">Username (for new accounts)</label>
   <input id="auth-username" autocomplete="nickname" placeholder="Display username" style="width:100%;margin:6px 0 12px;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit">
@@ -45,14 +44,13 @@
  <div id="auth-signed-in" hidden><strong id="auth-user-label"></strong><div class="actions"><button class="btn" id="auth-signout">Sign out</button></div></div>
  <p class="status" id="auth-status" aria-live="polite">Authentication setup is pending.</p>
 </section>
-<section class="section"><h3>Settings</h3><span class="muted">Account and game linking</span></section>
+<section class="section"><h3>Game cloud link</h3><span class="muted">One key · automatic cloud snapshots</span></section>
 <section class="panel" id="game-settings" hidden>
- <p class="muted">Your Game ID links this local Evolve game to your account. It is not a password. Enable cloud snapshots to import the latest live state after signing in on another device.</p>
- <label class="muted" for="game-id">Game ID</label>
- <input id="game-id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EV-…" style="width:100%;margin:6px 0 12px;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit">
- <label style="display:flex;gap:9px;align-items:flex-start;color:var(--text);font-size:13px"><input type="checkbox" id="cloud-sync" style="margin-top:4px"><span><strong>Enable cloud snapshots</strong><br><span class="muted">Stores the latest live game state in your account's private Firestore document.</span></span></label>
- <div class="actions"><button class="btn" id="game-id-use-live">Use detected game ID</button><button class="btn" id="game-id-generate">Generate new ID</button><button class="btn primary" id="game-settings-save">Save settings</button><button class="btn" id="cloud-load">Import latest cloud snapshot</button></div>
- <p class="status" id="game-settings-status" aria-live="polite">Sign in to configure your Game ID.</p>
+ <p class="muted">This permanent key belongs to your account. Copy it, open Evolve on your computer, click <strong>[Attach Cloud Key]</strong> in the in-game menu, and paste it. The game stores the key in that browser and uploads stats while it is running. You cannot generate a second key.</p>
+ <label class="muted" for="game-key-value">Your account's cloud key</label>
+ <div id="game-key-value" style="font:700 16px ui-monospace,monospace;overflow-wrap:anywhere;margin:8px 0 12px">Sign in to create your one cloud key</div>
+ <div class="actions"><button class="btn primary" id="game-key-copy" disabled>Copy cloud key</button></div>
+ <p class="status" id="game-settings-status" aria-live="polite">Sign in to view your cloud key.</p>
 </section>
 
 <section class="section"><h3>Manual import fallback</h3><span class="muted">Only needed if live connection is unavailable</span></section>
@@ -129,6 +127,6 @@
 <script src="js/lz-string.min.js"></script><script src="js/analytics.js?v=20261201-tabfix2"></script>\n<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js"></script><script src="js/auth.js?v=20261201-cloudsetup2"></script>
+<script src="js/firebase-config.js"></script><script src="js/auth.js?v=20261201-onekey1"></script>
 
 </body></html>
