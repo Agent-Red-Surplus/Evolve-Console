@@ -53,7 +53,8 @@
  <div class="actions"><button class="btn" id="game-id-generate">Generate Game ID</button><button class="btn primary" id="game-settings-save">Save settings</button><button class="btn" id="cloud-load">Import latest cloud snapshot</button></div>
  <p class="status" id="game-settings-status" aria-live="polite">Sign in to configure your Game ID.</p>
 </section>
-\n<section class="section"><h3>Manual import fallback</h3><span class="muted">Only needed if live connection is unavailable</span></section>
+
+<section class="section"><h3>Manual import fallback</h3><span class="muted">Only needed if live connection is unavailable</span></section>
 <div class="import-grid">
  <div class="panel"><h4 class="subheading">Upload export file</h4><p class="muted">Choose a .txt or .json file containing the complete Evolve export.</p><label class="btn primary" for="save-file">Choose save file</label><input id="save-file" type="file" accept=".txt,.json,text/plain,application/json"><div class="status" id="import-status" aria-live="polite">No save imported.</div></div>
  <div class="panel"><h4 class="subheading">Paste export text</h4><textarea id="save-text" spellcheck="false" placeholder="Paste the complete compressed Evolve export here..."></textarea><div class="actions"><button class="btn primary" id="decode-button">Decode save</button><button class="btn" id="reset-button">Clear / reset</button></div></div>
