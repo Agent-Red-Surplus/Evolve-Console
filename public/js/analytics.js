@@ -51,6 +51,33 @@
     return {resources,buildings,technologies,stats,achievements,resourceTotal,population};
   }
 
+  // Receive live state from the game window. Only accept the exact hosted game origin.
+  const GAME_ORIGIN = "https://evolve-modded-d6d9e.web.app";
+  let liveConnected = false;
+  function setLiveStatus(connected, sentAt) {
+    liveConnected = connected;
+    $("mode").textContent = connected ? "LIVE CONNECTED" : "WAITING FOR GAME";
+    $("mode").style.borderColor = connected ? "#315e50" : "#705c32";
+    $("mode").style.color = connected ? "var(--accent)" : "var(--warn)";
+    $("connection-heading").textContent = connected ? "Live connection active." : "Waiting for Evolve…";
+    $("demo-banner").hidden = connected;
+    $("save-status").textContent = connected
+      ? "Live game state · Updated " + new Date(sentAt || Date.now()).toLocaleTimeString() + " · Data remains local"
+      : "No live game connection.";
+  }
+  window.addEventListener("message", (event) => {
+    if (event.origin !== GAME_ORIGIN || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
+    if (!event.data.state || typeof event.data.state !== "object") return;
+    setLiveStatus(true, event.data.sentAt);
+    render(event.data.state, "Live Evolve game");
+    $("mode").textContent = "LIVE CONNECTED";
+    $("save-title").textContent = "Live game state";
+    $("import-status").textContent = "Receiving live stats directly from Evolve.";
+  });
+  if (window.opener && !window.opener.closed) {
+    window.opener.postMessage({ type: "EVOLVE_CONSOLE_READY" }, GAME_ORIGIN);
+  }
+
   function metric(label,value,sub="") {
     return '<article class="metric-card"><div class="muted">'+esc(label)+'</div><div class="metric-value">'+esc(value)+'</div><div class="muted metric-sub">'+esc(sub)+'</div></article>';
   }
@@ -84,7 +111,7 @@
       a.stats.map(([k,v])=>[k,typeof v==="object"?JSON.stringify(v):String(v)]),
       "No simple statistics were found.");
     $("save-title").textContent = filename || "Pasted save";
-    $("save-status").textContent = "Decoded locally. Nothing has been uploaded.";
+    if (!liveConnected) $("save-status").textContent = "Decoded locally. Nothing has been uploaded.";
     $("save-results").hidden = false;
     $("demo-banner").hidden = true;
     $("import-status").textContent = "Successfully decoded an Evolve save.";
@@ -102,6 +129,7 @@
   });
   $("decode-button").addEventListener("click", () => importText($("save-text").value, "Pasted Evolve export"));
   $("reset-button").addEventListener("click", () => {
+    if (liveConnected) return;
     currentSave = null;
     $("save-results").hidden = true;
     $("demo-banner").hidden = false;
