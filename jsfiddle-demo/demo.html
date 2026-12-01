@@ -1,0 +1,38 @@
+<div class="shell">
+<header class="top">
+  <div class="brand"><div class="logo">E</div><div><h1>Evolve Console</h1><p>Independent game analytics dashboard</p></div></div>
+  <div class="pill" id="mode">DEMO DATA</div>
+</header>
+<section class="intro"><h2>Game overview</h2><p>A separate home for your Evolve statistics. This console does not modify or control the game.</p></section>
+<div class="notice"><span>ⓘ</span><div><strong>Preview mode:</strong> the numbers below are illustrative sample data, not readings from your Evolve game. Import a JSON file to view your own exported data. Imported data is processed locally in this browser and is not uploaded by this page.</div></div>
+<div class="grid" aria-label="Game metrics">
+  <div class="card"><div class="metric-label">Total prestige</div><div class="metric" id="prestige">—</div><div class="metric-sub">Imported game value</div></div>
+  <div class="card"><div class="metric-label">Total population</div><div class="metric" id="population">—</div><div class="metric-sub">Imported game value</div></div>
+  <div class="card"><div class="metric-label">Research points</div><div class="metric" id="research">—</div><div class="metric-sub">Imported game value</div></div>
+  <div class="card"><div class="metric-label">Game time</div><div class="metric" id="time">—</div><div class="metric-sub">Imported game value</div></div>
+</div>
+<div class="section"><h3>Progress history</h3><small id="chart-caption">Illustrative sample series</small></div>
+<div class="panel"><div class="chart-wrap"><svg viewBox="0 0 800 220" role="img" aria-label="Illustrative progress chart">
+<defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#69d5b1" stop-opacity=".25"/><stop offset="1" stop-color="#69d5b1" stop-opacity="0"/></linearGradient></defs>
+<line class="chart-grid" x1="42" y1="25" x2="790" y2="25"/><line class="chart-grid" x1="42" y1="80" x2="790" y2="80"/><line class="chart-grid" x1="42" y1="135" x2="790" y2="135"/><line class="chart-grid" x1="42" y1="190" x2="790" y2="190"/>
+<text class="axis" x="4" y="29">100</text><text class="axis" x="10" y="84">75</text><text class="axis" x="10" y="139">50</text><text class="axis" x="10" y="194">0</text>
+<path class="chart-area" id="area-path" d="M42 190 L150 170 L258 160 L366 125 L474 118 L582 82 L690 58 L790 25 L790 190 Z"/>
+<path class="chart-line" id="line-path" d="M42 190 L150 170 L258 160 L366 125 L474 118 L582 82 L690 58 L790 25"/>
+<g class="axis"><text x="42" y="214">Start</text><text x="750" y="214">Latest</text></g>
+</svg></div></div>
+<div class="lower">
+  <section><div class="section"><h3>Data connection</h3></div><div class="panel">
+    <p style="margin:0 0 12px;color:var(--muted);font-size:13px">For now, load a local JSON export. The exact Evolve export format will be confirmed before we connect live telemetry.</p>
+    <div class="actions"><label class="btn primary file-label" for="file">Import JSON</label><input id="file" type="file" accept=".json,application/json"><button class="btn" id="reset">Reset preview</button></div>
+    <p id="file-status" class="metric-sub" aria-live="polite">No file imported.</p>
+    <p style="font-size:12px;color:var(--muted);margin:12px 0 0">Expected example: <code>{"prestige":123,"population":456,"research":789,"gameTime":"12h 30m"}</code></p>
+  </div></section>
+  <section><div class="section"><h3>System status</h3></div><div class="panel">
+    <div class="status"><span>Dashboard</span><strong style="color:var(--accent)">Online</strong></div>
+    <div class="status"><span>Live game connection</span><strong>Not connected</strong></div>
+    <div class="status"><span>Cloud database</span><strong>Not configured</strong></div>
+    <div class="status"><span>Data mode</span><strong id="data-mode">Sample</strong></div>
+  </div></section>
+</div>
+<footer>Independent project · Static preview · No game credentials or private browser data requested</footer>
+</div>
