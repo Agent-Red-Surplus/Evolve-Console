@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['gameId', 'cloudSync', 'updatedAt'])
+        && request.resource.data.gameId is string
+        && request.resource.data.gameId.matches('^EV-[A-F0-9]{32}$')
+        && request.resource.data.cloudSync is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /game/current {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['gameId', 'state', 'sentAt', 'updatedAt'])
+          && request.resource.data.gameId is string
+          && request.resource.data.gameId.matches('^EV-[A-F0-9]{32}$')
+          && request.resource.data.state is map
+          && request.resource.data.sentAt is number
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+    }
+    // All other documents are denied by default.
+  }
+}
