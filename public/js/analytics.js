@@ -9,7 +9,8 @@
   const isObj = (v) => v !== null && typeof v === "object";
   const isRecord = (v) => isObj(v) && !Array.isArray(v);
   const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
-  const fmt = (v) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(v);
+  // Group thousands, suppress unnecessary decimals, and avoid noisy long fractions.
+  const fmt = (v) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(v);
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const entries = (o) => isRecord(o) ? Object.entries(o) : [];
   const displayValue = (v) => {
@@ -43,17 +44,28 @@
   // diff/delta/rate fields separate instead of guessing which one is "rate".
   function analyzeResources(g) {
     return entries(g.resource).map(([name,r]) => ({
-      name, current:num(r.amount), max:num(r.max), diff:num(r.diff), delta:num(r.delta),
+      key:name, name:r.name || name, current:num(r.amount), max:num(r.max), diff:num(r.diff), delta:num(r.delta),
       rate:num(r.rate), value:num(r.value), gen:num(r.gen), gen_d:num(r.gen_d),
       display:r.display, bar:r.bar, raw:r
     }));
+  }
+
+  function prestigeName(key) {
+    const names = {
+      plasmid:"Plasmids", anti:"Anti-Plasmids", antiplasmid:"Anti-Plasmids",
+      phage:"Phage", dark:"Dark Energy", harmony:"Harmony Crystals",
+      blood:"Blood Stones", artifact:"Artifacts", supercoiled:"Supercoiled Plasmids",
+      cores:"AI Cores", ai_core:"AI Cores", soul_gem:"Soul Gems",
+      servant:"Servants", pillar:"Pillars", elysium:"Elysium"
+    };
+    return names[String(key).toLowerCase()] || String(key).replace(/[_-]+/g," ").replace(/\\b\\w/g,m=>m.toUpperCase());
   }
 
   // Prestige currencies are stored separately from ordinary resources.
   // Evolve's current prestige balance is global.prestige[name].count.
   function analyzePrestige(g) {
     return entries(g.prestige).map(([name,p]) => ({
-      name, count:num(p && p.count), raw:p
+      key:name, name:(p && (p.name || p.label)) || prestigeName(name), count:num(p && p.count), raw:p
     })).filter(p => p.count !== null || isRecord(p.raw));
   }
 
@@ -171,18 +183,18 @@
     $("save-meta").innerHTML=meta.join("");
 
     $("resource-summary").innerHTML=renderTable(
-      ["Resource","Current amount","Capacity (max)","Diff","Delta","Rate","Base value","Generation","Gen delta","Visible","Details"],
+      ["Resource name (as shown in Evolve)","Amount owned","Storage capacity","Net change per second","Change in net rate","Configured rate","Base trade value per unit","Generation","Generation change","Shown in game","Full resource record"],
       resources.sort((a,b)=>(b.current??0)-(a.current??0)).map(r=>[
-        r.name,r.current===null?"Not provided":fmt(r.current),r.max===null?"—":fmt(r.max),
+        r.name,r.current===null?"Unavailable":fmt(r.current),r.max===null?"—":fmt(r.max),
         r.diff===null?"—":fmt(r.diff),r.delta===null?"—":fmt(r.delta),r.rate===null?"—":fmt(r.rate),
         r.value===null?"—":fmt(r.value),r.gen===null?"—":fmt(r.gen),r.gen_d===null?"—":fmt(r.gen_d),
         r.display===undefined?"—":String(r.display),displayValue(r.raw)
       ]),"No resources found in global.resource.");
 
     $("prestige-summary").innerHTML=renderTable(
-      ["Prestige currency","Current count","Other saved fields"],
+      ["Prestige currency (specific name)","Amount owned","Other saved fields"],
       prestige.sort((a,b)=>a.name.localeCompare(b.name)).map(p=>[
-        p.name,p.count===null?"Not provided":fmt(p.count),
+        p.name,p.count===null?"Unavailable":fmt(p.count),
         displayValue(Object.fromEntries(entries(p.raw).filter(([k])=>k!=="count")))
       ]),
       "No prestige currencies found in global.prestige.");
