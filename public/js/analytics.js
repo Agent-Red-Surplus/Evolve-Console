@@ -43,10 +43,18 @@
   // diff/delta/rate fields separate instead of guessing which one is "rate".
   function analyzeResources(g) {
     return entries(g.resource).map(([name,r]) => ({
-      name, amount:num(r.amount), max:num(r.max), diff:num(r.diff), delta:num(r.delta),
+      name, current:num(r.amount), max:num(r.max), diff:num(r.diff), delta:num(r.delta),
       rate:num(r.rate), value:num(r.value), gen:num(r.gen), gen_d:num(r.gen_d),
       display:r.display, bar:r.bar, raw:r
     }));
+  }
+
+  // Prestige currencies are stored separately from ordinary resources.
+  // Evolve's current prestige balance is global.prestige[name].count.
+  function analyzePrestige(g) {
+    return entries(g.prestige).map(([name,p]) => ({
+      name, count:num(p && p.count), raw:p
+    })).filter(p => p.count !== null || isRecord(p.raw));
   }
 
   // Evolve building state is initialized by initStruct() from struct().d and
@@ -141,6 +149,7 @@
   function render(g,filename) {
     currentSave=g;
     const resources=analyzeResources(g);
+    const prestige=analyzePrestige(g);
     const buildings=analyzeBuildings(g);
     const technologies=entries(g.tech).map(([name,level])=>({name,level:num(level),raw:level}));
     const stats=flattenAll(g.stats || {});
@@ -162,13 +171,21 @@
     $("save-meta").innerHTML=meta.join("");
 
     $("resource-summary").innerHTML=renderTable(
-      ["Resource","Amount","Maximum","Diff","Delta","Rate","Base value","Generation","Gen delta","Visible","Details"],
-      resources.sort((a,b)=>(b.amount??0)-(a.amount??0)).map(r=>[
-        r.name,r.amount===null?"—":fmt(r.amount),r.max===null?"—":fmt(r.max),
+      ["Resource","Current amount","Capacity (max)","Diff","Delta","Rate","Base value","Generation","Gen delta","Visible","Details"],
+      resources.sort((a,b)=>(b.current??0)-(a.current??0)).map(r=>[
+        r.name,r.current===null?"Not provided":fmt(r.current),r.max===null?"—":fmt(r.max),
         r.diff===null?"—":fmt(r.diff),r.delta===null?"—":fmt(r.delta),r.rate===null?"—":fmt(r.rate),
         r.value===null?"—":fmt(r.value),r.gen===null?"—":fmt(r.gen),r.gen_d===null?"—":fmt(r.gen_d),
         r.display===undefined?"—":String(r.display),displayValue(r.raw)
       ]),"No resources found in global.resource.");
+
+    $("prestige-summary").innerHTML=renderTable(
+      ["Prestige currency","Current count","Other saved fields"],
+      prestige.sort((a,b)=>a.name.localeCompare(b.name)).map(p=>[
+        p.name,p.count===null?"Not provided":fmt(p.count),
+        displayValue(Object.fromEntries(entries(p.raw).filter(([k])=>k!=="count")))
+      ]),
+      "No prestige currencies found in global.prestige.");
 
     $("building-summary").innerHTML=renderTable(
       ["Sector","Building path","Count","Active / on","Other saved fields"],
