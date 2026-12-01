@@ -9,10 +9,10 @@
 </style>
 </head>
 <body><main class="shell">
-<header class="top"><div class="brand"><div class="logo">E</div><div><h1>Evolve Console</h1><p>Independent analytics for Evolve Idle</p></div></div><div class="pill" id="mode">AWAITING SAVE</div></header>
-<section class="hero"><h2>Game analytics</h2><p>Import an Evolve game export to inspect your resources, buildings, technologies, and save metadata. The original game remains separate and is never modified by this console.</p></section>
-<div class="notice" id="demo-banner"><strong>Ready for your save.</strong> Use the game's Export Game feature, then upload the exported text file or paste the complete export below. Evolve exports are compressed Base64 text; the console will decode them locally in your browser.</div>
-<section class="section"><h3>Import game save</h3><span class="muted">Local processing · No upload</span></section>
+<header class="top"><div class="brand"><div class="logo">E</div><div><h1>Evolve Console</h1><p>Live telemetry from your Evolve Idle game</p></div></div><div class="pill" id="mode">CONNECTING</div></header>
+<section class="hero"><h2>Live game analytics</h2><p>Open this console using the <strong>[Analytics]</strong> control in your Evolve game. Stats stream directly from the running game; no repeated save exports or uploads are needed.</p></section>
+<div class="notice" id="demo-banner"><strong id="connection-heading">Waiting for Evolve…</strong> Keep the game open and launch this console from its [Analytics] control. Live data stays in your browser and is not uploaded. Manual import remains available as a fallback.</div>
+<section class="section"><h3>Manual import fallback</h3><span class="muted">Only needed if live connection is unavailable</span></section>
 <div class="import-grid">
  <div class="panel"><h4 class="subheading">Upload export file</h4><p class="muted">Choose a .txt or .json file containing the complete Evolve export.</p><label class="btn primary" for="save-file">Choose save file</label><input id="save-file" type="file" accept=".txt,.json,text/plain,application/json"><div class="status" id="import-status" aria-live="polite">No save imported.</div></div>
  <div class="panel"><h4 class="subheading">Paste export text</h4><textarea id="save-text" spellcheck="false" placeholder="Paste the complete compressed Evolve export here..."></textarea><div class="actions"><button class="btn primary" id="decode-button">Decode save</button><button class="btn" id="reset-button">Clear / reset</button></div></div>
