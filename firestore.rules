@@ -1,30 +1,56 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['gameId', 'cloudSync', 'updatedAt'])
-        && request.resource.data.gameId is string
-        && request.resource.data.gameId.matches('^EV-[A-F0-9]{32}$')
-        && request.resource.data.cloudSync is bool
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
-
-      match /game/current {
-        allow read: if request.auth != null && request.auth.uid == userId;
-        allow create, update: if request.auth != null
-          && request.auth.uid == userId
-          && request.resource.data.keys().hasOnly(['gameId', 'state', 'sentAt', 'updatedAt'])
-          && request.resource.data.gameId is string
-          && request.resource.data.gameId.matches('^EV-[A-F0-9]{32}$')
-          && request.resource.data.state is map
-          && request.resource.data.sentAt is number
-          && request.resource.data.updatedAt == request.time;
-        allow delete: if false;
-      }
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
+    function validGameKey(key) {
+      return key is string && key.matches('^EVK-[A-F0-9]{64}$');
+    }
+
+    match /users/{userId} {
+      allow read: if signedInAs(userId);
+      allow create, update: if signedInAs(userId)
+        && request.resource.data.keys().hasOnly(['gameKey', 'updatedAt'])
+        && validGameKey(request.resource.data.gameKey)
+        && request.resource.data.updatedAt == request.time
+        && (!resource.data.keys().hasAny(['gameKey'])
+          || request.resource.data.gameKey == resource.data.gameKey);
+      allow delete: if false;
+    }
+
+    match /gameLinks/{gameKey} {
+      allow read: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.gameKey == gameKey;
+
+      // The signed-in account creates the link once. The game then uses its
+      // high-entropy key as a bearer token to update only the snapshot fields.
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.ownerUid
+        && validGameKey(gameKey)
+        && request.resource.data.gameKey == gameKey
+        && request.resource.data.keys().hasOnly(['ownerUid', 'gameKey', 'state', 'sentAt', 'updatedAt'])
+        && request.resource.data.state is string
+        && request.resource.data.sentAt is number
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if request.resource.data.gameKey == gameKey
+        && request.resource.data.gameKey == resource.data.gameKey
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.keys().hasOnly(['ownerUid', 'gameKey', 'state', 'sentAt', 'updatedAt'])
+        && request.resource.data.state is string
+        && request.resource.data.state.size() <= 900000
+        && request.resource.data.sentAt is number
+        && request.resource.data.updatedAt == request.time
+        && (
+          (request.auth != null && request.auth.uid == resource.data.ownerUid)
+          || request.auth == null
+        );
+
+      allow delete: if false;
+    }
+
     // All other documents are denied by default.
   }
 }
