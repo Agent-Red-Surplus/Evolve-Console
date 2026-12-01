@@ -17,7 +17,7 @@ The game and console are separate Firebase Hosting sites in the same Firebase pr
 4. Open the console and paste the export or upload the text file.
 5. The console decodes the compressed Base64/LZString payload in your browser.
 
-The console currently reads the saved game-state object and reports the save version, species, resource values/rates, recognized building counts, technology levels, and scalar statistics. Field interpretation is deliberately conservative: unknown or missing values are not fabricated.
+The console reads the saved game-state object and reports the save version, species, current resource amounts, minimum/maximum storage, Evolve net resource change per second, prestige balances, Hell observations, structure records and totals, technology levels, and statistics. Structure totals sum each sector-level structure's saved count; nested counters are not treated as separate buildings. Tabs switch between Overview, Resources, Prestige, Hell, Buildings, Technologies, Statistics, and Save data. Field interpretation is deliberately conservative: unknown or missing values are not fabricated.
 
 ## Privacy
 
@@ -31,7 +31,7 @@ Pushes to `main` that change `public/**` or `firebase.json` trigger the Firebase
 
 ## Roadmap
 
-- Confirm additional Evolve-specific field mappings against real exported saves.
-- Add deeper building, production, research, prestige, and achievement analysis.
+- Confirm remaining Evolve-specific field mappings against real exported saves.
+- Add deeper production, research, and achievement analysis.
 - Add user-controlled save snapshots and comparisons.
 - Consider optional cloud sync only after the local analytics workflow is stable.
