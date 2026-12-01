@@ -72,7 +72,7 @@
       metric("Building entries", fmt(a.buildings.length), "Across recognized game sectors")
     ].join("");
     $("resource-summary").innerHTML = renderTable(["Resource","Amount / value","Rate","Maximum"],
-      a.resources.sort((x,y)=>(y.amount??y.value??0)-(x.amount??x.value??0)).map(x=>[x.name,x.amount??x.value===null?"—":fmt(x.amount??x.value),x.rate===null?"—":fmt(x.rate),x.max===null?"—":fmt(x.max)]),
+      a.resources.sort((x,y)=>(y.amount??y.value??0)-(x.amount??x.value??0)).map(x=>[x.name,(x.amount ?? x.value) === null ? "—" : fmt(x.amount ?? x.value),x.rate===null?"—":fmt(x.rate),x.max===null?"—":fmt(x.max)]),
       "No numeric resource entries were found.");
     $("building-summary").innerHTML = renderTable(["Sector","Building / entry","Count / level"],
       a.buildings.sort((x,y)=>y.count-x.count).map(x=>[x.sector,x.name,fmt(x.count)]),
