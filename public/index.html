@@ -28,6 +28,7 @@
  </div>
  <section><div class="section"><h3>Game progression</h3><span class="muted">Race, evolution, genes, prestige, and other nested fields</span></div><div class="panel" id="progress-summary"></div></section>
  <section><div class="section"><h3>Game statistics</h3><span class="muted">Nested statistics recorded by Evolve</span></div><div class="panel" id="stats-summary"></div></section>
+ <section><div class="section"><h3>Complete game-state explorer</h3><span class="muted" id="all-data-count">All saved fields</span></div><div class="panel"><p class="muted">Search every field received from Evolve, including settings, nested systems, history, and fields not yet mapped into the summary tables.</p><input id="data-filter" type="search" placeholder="Filter by field path or value" style="width:100%;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit;margin-bottom:12px"><div id="all-data-summary"></div></div></section>
  <div class="actions"><button class="btn" id="download-json">Download decoded JSON</button><button class="btn" id="reset-button-bottom" onclick="document.getElementById('reset-button').click()">Remove imported save</button></div>
  <p class="muted" id="save-status"></p>
 </section>
