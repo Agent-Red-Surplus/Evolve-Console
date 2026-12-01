@@ -10,7 +10,13 @@
   const isRecord = (v) => isObj(v) && !Array.isArray(v);
   const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
   // Group thousands, suppress unnecessary decimals, and avoid noisy long fractions.
-  const fmt = (v) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(v);
+  const fmt = (v) => {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
+    const n = Number(v), a = Math.abs(n);
+    if (a >= 1000) return new Intl.NumberFormat(undefined, { notation:"compact", compactDisplay:"short", maximumFractionDigits:2 }).format(n);
+    if (a > 0 && a < 0.001) return n.toExponential(2);
+    return new Intl.NumberFormat(undefined, { maximumFractionDigits:a < 1 ? 4 : 2, minimumFractionDigits:0 }).format(n);
+  };
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const entries = (o) => isRecord(o) ? Object.entries(o) : [];
   const displayValue = (v) => {
@@ -44,9 +50,8 @@
   // diff/delta/rate fields separate instead of guessing which one is "rate".
   function analyzeResources(g) {
     return entries(g.resource).map(([name,r]) => ({
-      key:name, name:r.name || name, current:num(r.amount), max:num(r.max), diff:num(r.diff), delta:num(r.delta),
-      rate:num(r.rate), value:num(r.value), gen:num(r.gen), gen_d:num(r.gen_d),
-      display:r.display, bar:r.bar, raw:r
+      key:name, name:r.name || name, current:num(r.amount), min:num(r.min), max:num(r.max),
+      diff:num(r.diff), display:r.display, raw:r
     }));
   }
 
@@ -67,6 +72,42 @@
     return entries(g.prestige).map(([name,p]) => ({
       key:name, name:(p && (p.name || p.label)) || prestigeName(name), count:num(p && p.count), raw:p
     })).filter(p => p.count !== null || isRecord(p.raw));
+  }
+
+  // Hell observations are saved in global.portal.observe.stats. Evolve uses
+  // five seconds per game day; the gem rate below is an observed average, not
+  // a deterministic drop rate.
+  function analyzeHell(g) {
+    const portal = isRecord(g.portal) ? g.portal : {};
+    const observe = isRecord(portal.observe) && isRecord(portal.observe.stats) ? portal.observe.stats : {};
+    const total = isRecord(observe.total) ? observe.total : {};
+    const period = isRecord(observe.period) ? observe.period : {};
+    const sumGroup = (group) => entries(group).reduce((sum,[,value]) => sum + (num(value) || 0),0);
+    const gemCount = (stats) => sumGroup(stats.gems);
+    const killCount = (stats) => sumGroup(stats.kills);
+    const periodDays = num(period.days) || 0;
+    const totalDays = num(total.days) || 0;
+    const sample = periodDays > 0 ? period : total;
+    const sampleDays = periodDays > 0 ? periodDays : totalDays;
+    const sampleGems = gemCount(sample);
+    const gemRate = sampleDays > 0 ? sampleGems / (sampleDays * 5) : null;
+    const threat = num(portal.fortress && portal.fortress.threat);
+    let threatLevel = null;
+    if (threat !== null) threatLevel = threat < 1000 ? 1 : threat < 1500 ? 2 : threat < 2000 ? 3 : threat < 3000 ? 4 : threat < 5000 ? 5 : 6;
+    const minions = isRecord(portal.minions) ? portal.minions : {};
+    const hellTech = entries(g.tech).filter(([key]) => String(key).toLowerCase().startsWith("hell"));
+    const hellStructures = entries(portal).filter(([key,value]) =>
+      !["observe","minions","fortress","throne"].includes(key) &&
+      isRecord(value) && (num(value.count) !== null || num(value.on) !== null || num(value.rank) !== null)
+    );
+    return {
+      unlocked: hellTech.length > 0 || isRecord(portal.fortress) || isRecord(portal.observe),
+      threat, threatLevel, minionsCount:num(minions.count), demonSpawns:num(minions.spawns),
+      periodDays, totalDays, periodKills:killCount(period), totalKills:killCount(total),
+      periodGems:gemCount(period), totalGems:gemCount(total), sampleDays, sampleGems,
+      gemRate, sampleName:periodDays > 0 ? "Observation period" : "Total observation history",
+      hellTech, hellStructures
+    };
   }
 
   // Evolve building state is initialized by initStruct() from struct().d and
@@ -162,6 +203,7 @@
     currentSave=g;
     const resources=analyzeResources(g);
     const prestige=analyzePrestige(g);
+    const hell=analyzeHell(g);
     const buildings=analyzeBuildings(g);
     const technologies=entries(g.tech).map(([name,level])=>({name,level:num(level),raw:level}));
     const stats=flattenAll(g.stats || {});
@@ -181,14 +223,60 @@
     ];
     $("save-meta").innerHTML=meta.join("");
 
+    const resourceRows = resources.sort((a,b)=>(b.current??0)-(a.current??0)).map(r=>{
+      const isSoulGem = /soul[_ -]?gem/i.test(r.key) || /soul[_ -]?gem/i.test(r.name);
+      const rate = isSoulGem ? hell.gemRate : r.diff;
+      const rateText = isSoulGem
+        ? (hell.gemRate === null ? "No Hell observation sample" : fmt(hell.gemRate)+" /s (observed estimate)")
+        : (rate === null ? "Unavailable" : (rate > 0 ? "+" : "")+fmt(rate)+" /s");
+      const rateSource = isSoulGem ? (hell.gemRate === null ? "Waiting for Hell observation days" : hell.sampleName+" · stochastic average") : "Evolve net change (production − consumption)";
+      return [
+        r.name,
+        r.current===null?"Unavailable":fmt(r.current),
+        r.min===null?"0 (game floor)":fmt(r.min),
+        r.max===null?"Unknown":r.max<0?"No storage cap":fmt(r.max),
+        rateText,
+        rateSource
+      ];
+    });
     $("resource-summary").innerHTML=renderTable(
-      ["Resource name (as shown in Evolve)","Amount owned","Storage capacity","Net change per second","Change in net rate","Configured rate","Base trade value per unit","Generation","Generation change","Shown in game","Full resource record"],
-      resources.sort((a,b)=>(b.current??0)-(a.current??0)).map(r=>[
-        r.name,r.current===null?"Unavailable":fmt(r.current),r.max===null?"—":fmt(r.max),
-        r.diff===null?"—":fmt(r.diff),r.delta===null?"—":fmt(r.delta),r.rate===null?"—":fmt(r.rate),
-        r.value===null?"—":fmt(r.value),r.gen===null?"—":fmt(r.gen),r.gen_d===null?"—":fmt(r.gen_d),
-        r.display===undefined?"—":String(r.display),displayValue(r.raw)
-      ]),"No resources found in global.resource.");
+      ["Resource name (Evolve)","Current amount owned","Minimum amount","Maximum storage","Net change per second","Rate source"],
+      resourceRows,
+      "No resources found in global.resource."
+    );
+
+    $("hell-summary").innerHTML=renderTable(
+      ["Hell condition / exact game statistic","Current value"],
+      [
+        ["Hell state",hell.unlocked?"Hell data unlocked / present":"Hell data not present in this save"],
+        ["Fortress threat (global.portal.fortress.threat)",hell.threat===null?"Not recorded":fmt(hell.threat)],
+        ["Fortress threat tier (Evolve threshold)",hell.threatLevel===null?"Not recorded":"Tier "+hell.threatLevel],
+        ["Minions system count (global.portal.minions.count)",hell.minionsCount===null?"Not recorded":fmt(hell.minionsCount)],
+        ["Demon spawns recorded (global.portal.minions.spawns)",hell.demonSpawns===null?"Not recorded":fmt(hell.demonSpawns)],
+        ["Hell observation days — period",fmt(hell.periodDays)],
+        ["Hell observation days — total",fmt(hell.totalDays)],
+        ["Hell kills — observation period",fmt(hell.periodKills)],
+        ["Hell kills — total observations",fmt(hell.totalKills)],
+        ["Soul Gems found — observation period",fmt(hell.periodGems)],
+        ["Soul Gems found — total observations",fmt(hell.totalGems)],
+        ["Estimated Soul Gems per second ("+hell.sampleName+")",hell.gemRate===null?"Not enough observation time":fmt(hell.gemRate)+" /s"],
+        ["Estimated Soul Gems per hour ("+hell.sampleName+")",hell.gemRate===null?"Not enough observation time":fmt(hell.gemRate*3600)+" /hour"],
+        ["Estimate sample length",hell.sampleDays>0?fmt(hell.sampleDays)+" game days":"0 game days · estimate unavailable"]
+      ],
+      "Hell condition data is not present in the received game state."
+    );
+
+    $("hell-tech-summary").innerHTML=renderTable(
+      ["Hell technology / condition name","Research level / saved value"],
+      hell.hellTech.map(([key,value])=>[key.replace(/[_-]+/g," ").replace(/\\b\\w/g,m=>m.toUpperCase()),num(value)===null?displayValue(value):fmt(value)]),
+      "No Hell-prefixed technologies are recorded."
+    );
+
+    $("hell-structures-summary").innerHTML=renderTable(
+      ["Hell / Portal structure name","Built count","Active count","Rank"],
+      hell.hellStructures.map(([key,value])=>[key.replace(/[_-]+/g," ").replace(/\\b\\w/g,m=>m.toUpperCase()),num(value.count)===null?"—":fmt(value.count),num(value.on)===null?"—":fmt(value.on),num(value.rank)===null?"—":fmt(value.rank)]),
+      "No Hell / Portal structure counts are recorded."
+    );
 
     $("prestige-summary").innerHTML=renderTable(
       ["Prestige currency (specific name)","Amount owned","Other saved fields"],
@@ -220,6 +308,24 @@
     $("demo-banner").hidden=true;
     $("import-status").textContent="Successfully decoded an Evolve save.";
   }
+
+  function activateAnalyticsTab(name) {
+    document.querySelectorAll("[data-analytics-tab]").forEach(button=>{
+      const active=button.dataset.analyticsTab===name;
+      button.classList.toggle("active",active);
+      button.setAttribute("aria-selected",active?"true":"false");
+      button.tabIndex=active?0:-1;
+    });
+    document.querySelectorAll("[data-analytics-pane]").forEach(pane=>{
+      const active=pane.dataset.analyticsPane===name;
+      pane.hidden=!active;
+      pane.classList.toggle("active",active);
+    });
+  }
+  document.querySelectorAll("[data-analytics-tab]").forEach(button=>{
+    button.addEventListener("click",()=>activateAnalyticsTab(button.dataset.analyticsTab));
+  });
+  activateAnalyticsTab("overview");
 
   $("data-filter").addEventListener("input",()=>drawAllData($("data-filter").value));
   $("save-file").addEventListener("change",async(event)=>{
