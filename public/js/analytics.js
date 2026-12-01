@@ -165,7 +165,7 @@
     $("connection-heading").textContent = connected ? "Live connection active." : "Waiting for Evolve…";
     $("demo-banner").hidden = connected;
     $("save-status").textContent = connected
-      ? "Live game state · Updated " + new Date(sentAt || Date.now()).toLocaleTimeString() + " · Data remains local"
+      ? "Live game state · Updated " + new Date(sentAt || Date.now()).toLocaleTimeString() + " · Game cloud sync runs separately"
       : "No live game connection.";
   }
 
@@ -173,12 +173,7 @@
     if (event.origin !== GAME_ORIGIN || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
     if (!event.data.state || typeof event.data.state !== "object") return;
     setLiveStatus(true,event.data.sentAt);
-    const receivedGameId=typeof event.data.gameId==="string" && /^EV-[A-F0-9]{32}$/.test(event.data.gameId) ? event.data.gameId : "";
-    $("live-game-id-value").textContent=receivedGameId || "Game ID unavailable";
-    $("live-game-id-status").textContent=receivedGameId ? "ID received from the running game." : "This game build did not send a valid installation ID.";
-    if(window.updateEvolveLiveGameId) window.updateEvolveLiveGameId(receivedGameId);
     render(event.data.state,"Live Evolve game");
-    if(window.EvolveCloudSync) window.EvolveCloudSync.saveLiveState(event.data.state,event.data.sentAt,event.data.gameId);
     $("mode").textContent = "LIVE CONNECTED";
     $("save-title").textContent = "Live game state";
     $("import-status").textContent = "Receiving live stats directly from Evolve.";
@@ -189,13 +184,13 @@
 
   window.importCloudSnapshot = function(state,savedAt,gameId) {
     if(liveConnected || !state || typeof state!=="object") return false;
-    render(state,"Cloud snapshot · "+(gameId || "linked game"));
+    render(state,"Cloud snapshot · account linked game);
     $("mode").textContent="CLOUD SNAPSHOT";
     $("mode").style.borderColor="#315e50";
     $("mode").style.color="var(--accent)";
     $("connection-heading").textContent="Cloud snapshot imported.";
     $("demo-banner").hidden=false;
-    $("save-status").textContent="Cloud save · Last updated "+(savedAt instanceof Date?savedAt.toLocaleString():new Date(savedAt || Date.now()).toLocaleString())+" · Game ID "+(gameId || "linked");
+    $("save-status").textContent="Cloud save · Last updated "+(savedAt instanceof Date?savedAt.toLocaleString():new Date(savedAt || Date.now()).toLocaleString())+" · Account cloud save;
     return true;
   };
 
