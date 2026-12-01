@@ -44,6 +44,15 @@
  <div id="auth-signed-in" hidden><strong id="auth-user-label"></strong><div class="actions"><button class="btn" id="auth-signout">Sign out</button></div></div>
  <p class="status" id="auth-status" aria-live="polite">Authentication setup is pending.</p>
 </section>
+<section class="section"><h3>Settings</h3><span class="muted">Account and game linking</span></section>
+<section class="panel" id="game-settings" hidden>
+ <p class="muted">Your Game ID links this local Evolve game to your account. It is not a password. Enable cloud snapshots to import the latest live state after signing in on another device.</p>
+ <label class="muted" for="game-id">Game ID</label>
+ <input id="game-id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EV-…" style="width:100%;margin:6px 0 12px;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit">
+ <label style="display:flex;gap:9px;align-items:flex-start;color:var(--text);font-size:13px"><input type="checkbox" id="cloud-sync" style="margin-top:4px"><span><strong>Enable cloud snapshots</strong><br><span class="muted">Stores the latest live game state in your account's private Firestore document.</span></span></label>
+ <div class="actions"><button class="btn" id="game-id-generate">Generate Game ID</button><button class="btn primary" id="game-settings-save">Save settings</button><button class="btn" id="cloud-load">Import latest cloud snapshot</button></div>
+ <p class="status" id="game-settings-status" aria-live="polite">Sign in to configure your Game ID.</p>
+</section>
 \n<section class="section"><h3>Manual import fallback</h3><span class="muted">Only needed if live connection is unavailable</span></section>
 <div class="import-grid">
  <div class="panel"><h4 class="subheading">Upload export file</h4><p class="muted">Choose a .txt or .json file containing the complete Evolve export.</p><label class="btn primary" for="save-file">Choose save file</label><input id="save-file" type="file" accept=".txt,.json,text/plain,application/json"><div class="status" id="import-status" aria-live="polite">No save imported.</div></div>
@@ -117,6 +126,7 @@
 </main>
 <script src="js/lz-string.min.js"></script><script src="js/analytics.js?v=20261201-tabfix2"></script>\n<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="js/firebase-config.js"></script><script src="js/auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script><script src="js/auth.js?v=20261201-cloudsetup1"></script>
 
 </body></html>
