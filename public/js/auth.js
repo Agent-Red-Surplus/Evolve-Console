@@ -23,7 +23,15 @@
   const authForm=$("auth-form"), signed=$("auth-signed-in"), settings=$("game-settings");
   const username=$("auth-username"), email=$("auth-email"), password=$("auth-password");
   const gameIdInput=$("game-id"), cloudToggle=$("cloud-sync");
-  let activeGameId="", cloudEnabled=false, lastCloudWrite=0, loadingSettings=false;
+  let activeGameId="", liveGameId="", cloudEnabled=false, lastCloudWrite=0, loadingSettings=false;
+  function displayLiveGameId(id) {
+    liveGameId=typeof id==="string" && /^EV-[A-F0-9]{32}$/.test(id) ? id : "";
+    $("live-game-id-value").textContent=liveGameId || "Waiting for game…";
+    $("live-game-id-status").textContent=liveGameId
+      ? (activeGameId && activeGameId!==liveGameId ? "Detected ID differs from the account-linked ID. Cloud snapshots are paused until they match." : "ID received from the running game.")
+      : "Launch this console from your game’s [Analytics] menu to receive its ID.";
+  }
+  window.updateEvolveLiveGameId=displayLiveGameId;
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const snapshotRef=()=>profileRef().collection("game").doc("current");
   function validateEmail() {
@@ -89,7 +97,8 @@
     sayGame("Settings saved for this account. "+(enabled?"Cloud snapshots are enabled.":"Cloud snapshots are off."));
     if(enabled) await loadCloudSnapshot(false);
   }
-  $("game-id-generate").addEventListener("click",()=>{ gameIdInput.value=makeGameId(); sayGame("New Game ID generated. Save settings to attach it to your account."); });
+  $("game-id-use-live").addEventListener("click",()=>{ if(!liveGameId){sayGame("No game ID detected yet. Open this console from the game's [Analytics] menu.");return;} gameIdInput.value=liveGameId; sayGame("Detected game ID copied into account settings. Save settings to link it."); });
+  $("game-id-generate").addEventListener("click",()=>{ gameIdInput.value=makeGameId(); sayGame("New ID generated. Use the detected game's ID if you want to link this account to that game."); });
   $("game-settings-save").addEventListener("click",()=>run(saveSettings));
   $("cloud-load").addEventListener("click",()=>run(()=>loadCloudSnapshot(true)));
   $("auth-signup").addEventListener("click",()=>run(async()=>{
@@ -146,8 +155,12 @@
     }
   });
   window.EvolveCloudSync={
-    async saveLiveState(state,sentAt) {
+    async saveLiveState(state,sentAt,gameId) {
       if(!auth.currentUser || !cloudEnabled || !activeGameId || !state || typeof state!=="object") return;
+      if(!gameId || gameId!==activeGameId) {
+        sayGame(gameId ? "Cloud snapshot paused: detected game ID does not match the ID linked to this account." : "Cloud snapshot paused: waiting for the game ID.");
+        return;
+      }
       const now=Date.now();
       if(now-lastCloudWrite<30000) return;
       let serialized;
