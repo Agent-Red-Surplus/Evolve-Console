@@ -174,9 +174,12 @@
   }));
   $("auth-google").addEventListener("click",()=>run(async()=>{await auth.signInWithPopup(google);say("Signed in with Google.");}));
   $("auth-signout").addEventListener("click",()=>run(async()=>{
+    // Complete Firebase sign-out first, then navigate to a fresh URL so the
+    // browser performs a full document reload even with an existing tab/cache.
     await auth.signOut();
-    // Reset the console UI and Firebase-bound state immediately after sign-out.
-    window.location.reload();
+    const cleanUrl = new URL(window.location.pathname, window.location.origin);
+    cleanUrl.searchParams.set("signedout", String(Date.now()));
+    window.location.replace(cleanUrl.href);
   }));
   auth.onAuthStateChanged(user=>{
     authForm.hidden=!!user;signed.hidden=!user;settings.hidden=!user;
