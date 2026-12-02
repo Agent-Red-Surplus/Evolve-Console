@@ -8,8 +8,12 @@
   // closure-local variable from a different script.
   window.__EVOLVE_CONSOLE_LIVE_CONNECTED = false;
   let allDataRows = null;
-  const IS_GITHUB_PAGES = window.location.hostname === "github.io" || window.location.hostname.endsWith(".github.io");
-  const GAME_ORIGIN = IS_GITHUB_PAGES ? "https://agent-red-surplus.github.io" : "https://evolve-modded-d6d9e.web.app";
+  // Accept the official game from either hosting deployment. This avoids
+  // a hard dependency on the Console and game always being hosted as a pair.
+  const GAME_ORIGINS = new Set([
+    "https://agent-red-surplus.github.io",
+    "https://evolve-modded-d6d9e.web.app"
+  ]);
   const isObj = (v) => v !== null && typeof v === "object";
   const isRecord = (v) => isObj(v) && !Array.isArray(v);
   const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -175,7 +179,7 @@
   }
 
   window.addEventListener("message", (event) => {
-    if (event.origin !== GAME_ORIGIN || (window.opener && event.source !== window.opener) || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
+    if (!GAME_ORIGINS.has(event.origin) || (window.opener && event.source !== window.opener) || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
     if (!event.data.state || typeof event.data.state !== "object") return;
     setLiveStatus(true,event.data.sentAt);
     render(event.data.state,"Live Evolve game");
@@ -184,7 +188,7 @@
     $("import-status").textContent = "Receiving live stats directly from Evolve.";
   });
   window.addEventListener("message", event => {
-    if (event.origin !== GAME_ORIGIN || (window.opener && event.source !== window.opener) || !event.data || event.data.type !== "EVOLVE_CLOUD_STATUS") return;
+    if (!GAME_ORIGINS.has(event.origin) || (window.opener && event.source !== window.opener) || !event.data || event.data.type !== "EVOLVE_CLOUD_STATUS") return;
     const message = String(event.data.message || "Game cloud sync status received.");
     $("save-status").textContent = "Game cloud sync: " + message;
     const gameStatus = $("game-settings-status");
@@ -203,7 +207,11 @@
     }
     try {
       if (window.opener && !window.opener.closed) {
-        window.opener.postMessage({type:"EVOLVE_CONSOLE_READY"},GAME_ORIGIN);
+        // Send to both official game origins. The browser delivers only to the
+        // matching origin; the game replies using the origin it receives.
+        for (const origin of GAME_ORIGINS) {
+          window.opener.postMessage({type:"EVOLVE_CONSOLE_READY"},origin);
+        }
       } else if (readyHandshakeTimer !== null) {
         window.clearInterval(readyHandshakeTimer);
         readyHandshakeTimer = null;
