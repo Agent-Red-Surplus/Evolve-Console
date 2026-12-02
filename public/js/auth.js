@@ -17,7 +17,7 @@
   google.setCustomParameters({prompt:"select_account"});
   const authForm=$("auth-form"), signed=$("auth-signed-in"), settings=$("game-settings");
   const username=$("auth-username"), email=$("auth-email"), password=$("auth-password");
-  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, firestoreFallbackAttempted=false;
+  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const linkRef=key=>db.collection("gameLinks").doc(key);
   const validKey=value=>/^EVK-[A-F0-9]{64}$/.test(value||"");
@@ -69,13 +69,18 @@
       return newKey;
     });
     if(rtdb){
-      const ref=rtdb.ref("gameLinks/"+key);
-      const result=await ref.transaction(current=>{
-        if(current===null)return {ownerUid:auth.currentUser.uid,gameKey:key,state:"",sentAt:0};
-        if(current.ownerUid!==auth.currentUser.uid||current.gameKey!==key)return;
-        return current;
-      });
-      if(!result.committed)throw new Error("Realtime cloud key ownership check failed.");
+      try{
+        const ref=rtdb.ref("gameLinks/"+key);
+        const result=await ref.transaction(current=>{
+          if(current===null)return {ownerUid:auth.currentUser.uid,gameKey:key,state:"",sentAt:0};
+          if(current.ownerUid!==auth.currentUser.uid||current.gameKey!==key)return;
+          return current;
+        });
+        if(!result.committed)throw new Error("Realtime cloud key ownership check failed.");
+      }catch(e){
+        realtimeAvailable=false;
+        sayGame("Fast cloud channel unavailable; keeping your existing Firestore cloud save active. "+(e.message||""));
+      }
     }
     return key;
   }
@@ -102,7 +107,7 @@
     if(realtimeUnsubscribe&&rtdb){rtdb.ref("gameLinks/"+activeGameKey).off("value",realtimeUnsubscribe);realtimeUnsubscribe=null;}
     if(!activeGameKey||!auth.currentUser)return;
     firestoreFallbackAttempted=false;
-    if(!rtdb){
+    if(!realtimeAvailable){
       snapshotUnsubscribe=linkRef(activeGameKey).onSnapshot(async doc=>{
         try{
           if(!doc.exists)return;
@@ -153,7 +158,13 @@
       }catch(e){sayGame("Realtime cloud snapshot could not be decoded: "+(e.message||e));}
     };
     realtimeUnsubscribe=onValue;
-    ref.on("value",onValue,error=>sayGame("Realtime Database listener failed: "+(error.message||error)));
+    ref.on("value",onValue,error=>{
+      sayGame("Fast cloud channel unavailable; switching back to the existing Firestore cloud save. "+(error.message||error));
+      realtimeAvailable=false;
+      ref.off("value",onValue);
+      realtimeUnsubscribe=null;
+      startSnapshotListener();
+    });
   }
   async function loadAccount(user){
     loadingAccount=true; settings.hidden=false;
