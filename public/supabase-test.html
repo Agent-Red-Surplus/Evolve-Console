@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evolve · Supabase WebSocket Test</title>
+<style>
+:root{color-scheme:dark}body{font:16px system-ui,sans-serif;background:#10151b;color:#e7edf3;margin:0;padding:24px;max-width:760px;margin-inline:auto}
+main{background:#19222c;border:1px solid #344454;border-radius:14px;padding:22px}
+h1{font-size:1.45rem;margin-top:0}.muted{color:#aab7c4}.status{padding:12px;border-radius:8px;background:#111920;margin:14px 0}
+input,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #536578;background:#0e151c;color:#eef}
+input{width:100%;box-sizing:border-box;margin:8px 0 12px}button{cursor:pointer;background:#284c68;margin:4px 4px 4px 0}button:disabled{opacity:.45;cursor:not-allowed}
+#log{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e151c;border-radius:8px;padding:12px;min-height:110px;max-height:280px;overflow:auto}
+</style>
+<script src="./js/supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body><main>
+<h1>Evolve · Supabase WebSocket Test</h1>
+<p class="muted">Isolated connection test. This page does not read or modify your Evolve save or Firebase data.</p>
+<label for="game-key">Your existing Evolve cloud key</label>
+<input id="game-key" autocomplete="off" spellcheck="false" placeholder="EVK-…">
+<button id="connect">Connect WebSocket</button>
+<button id="disconnect" disabled>Disconnect</button>
+<div id="status" class="status">Not connected.</div>
+<button id="send" disabled>Send test message</button>
+<p class="muted">Open this page on two devices, enter the same cloud key on both, and connect. Send a message from either device; the other should receive it immediately.</p>
+<h2>Event log</h2><pre id="log">Waiting for test…</pre>
+</main>
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id), log=$("log"), status=$("status");
+let client=null, channel=null, connected=false;
+const write=s=>{log.textContent=new Date().toLocaleTimeString()+" · "+s+"\n"+log.textContent;};
+function state(s){status.textContent=s;}
+$("connect").addEventListener("click",async()=>{
+ if(connected)return;
+ const key=$("game-key").value.trim();
+ if(!/^EVK-[A-F0-9]{64}$/.test(key)){state("Enter the full Evolve cloud key (EVK- followed by 64 hexadecimal characters).");return;}
+ const cfg=window.EVOLVE_SUPABASE_CONFIG;
+ if(!cfg||!cfg.url||!cfg.publishableKey||!window.supabase){state("Supabase configuration or SDK did not load. Check the deployment and network.");return;}
+ $("connect").disabled=true;state("Connecting to Supabase Realtime…");
+ try{
+  client=window.supabase.createClient(cfg.url,cfg.publishableKey,{realtime:{params:{}}});
+  channel=client.channel("evolve-ws-test:"+key,{config:{broadcast:{self:true}}});
+  channel.on("broadcast",{event:"probe"},({payload})=>{
+   write("RECEIVED: "+String(payload&&payload.message||"test")+" · from "+String(payload&&payload.sender||"unknown"));
+   if(payload&&payload.sender!==senderId)state("Connected · received a message from the other device.");
+  });
+  const result=await channel.subscribe(s=>{
+   state("Realtime status: "+s);
+   if(s==="SUBSCRIBED"){connected=true;$("send").disabled=false;$("disconnect").disabled=false;$("connect").disabled=true;write("WebSocket subscription established.");}
+   if(s==="CHANNEL_ERROR"||s==="TIMED_OUT"||s==="CLOSED"){connected=false;$("send").disabled=true;$("disconnect").disabled=true;$("connect").disabled=false;write("Connection status: "+s);}
+  });
+ }catch(e){state("Connection failed: "+(e.message||e));$("connect").disabled=false;write("ERROR: "+(e.message||e));}
+});
+const senderId=crypto.randomUUID();
+$("send").addEventListener("click",async()=>{
+ if(!channel||!connected)return;
+ const message={message:"Evolve WebSocket test ping",sender:senderId,sentAt:Date.now()};
+ try{const result=await channel.send({type:"broadcast",event:"probe",payload:message});write("SENT · result: "+result);}
+ catch(e){write("SEND ERROR: "+(e.message||e));}
+});
+$("disconnect").addEventListener("click",async()=>{
+ if(channel)await channel.unsubscribe();
+ if(client)await client.removeAllChannels();
+ channel=null;client=null;connected=false;
+ $("connect").disabled=false;$("send").disabled=true;$("disconnect").disabled=true;state("Disconnected.");
+});
+})();
+</script></body></html>
