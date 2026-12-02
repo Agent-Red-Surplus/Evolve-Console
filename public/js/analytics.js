@@ -4,6 +4,9 @@
   const $ = (id) => document.getElementById(id);
   let currentSave = null;
   let liveConnected = false;
+  // Shared with auth.js; keep this state on window rather than relying on a
+  // closure-local variable from a different script.
+  window.__EVOLVE_CONSOLE_LIVE_CONNECTED = false;
   let allDataRows = null;
   const GAME_ORIGIN = window.location.hostname === "agent-red-surplus.github.io" ? "https://agent-red-surplus.github.io" : "https://evolve-modded-d6d9e.web.app";
   const isObj = (v) => v !== null && typeof v === "object";
@@ -159,6 +162,7 @@
 
   function setLiveStatus(connected, sentAt) {
     liveConnected = connected;
+    window.__EVOLVE_CONSOLE_LIVE_CONNECTED = connected;
     $("mode").textContent = connected ? "LIVE CONNECTED" : "WAITING FOR GAME";
     $("mode").style.borderColor = connected ? "#315e50" : "#705c32";
     $("mode").style.color = connected ? "var(--accent)" : "var(--warn)";
