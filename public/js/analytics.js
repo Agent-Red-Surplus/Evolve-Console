@@ -8,6 +8,24 @@
   // closure-local variable from a different script.
   window.__EVOLVE_CONSOLE_LIVE_CONNECTED = false;
   let allDataRows = null;
+  // Session-wide Soul Gem average: every state snapshot received by this Console
+  // contributes one sample, starting with the first snapshot in this page session.
+  let sessionGemTotal = 0;
+  let sessionGemSamples = 0;
+  let sessionStartedAt = null;
+  let sessionGemAverage = null;
+  function recordSessionSnapshot(g) {
+    const resources = isRecord(g && g.resource) ? g.resource : {};
+    const entry = Object.entries(resources).find(([key, value]) =>
+      /soul[_ -]?gem/i.test(key) || /soul[_ -]?gem/i.test(String(value && value.name || ""))
+    );
+    const amount = entry ? num(entry[1] && entry[1].amount) : null;
+    if (amount === null) return;
+    if (sessionStartedAt === null) sessionStartedAt = Date.now();
+    sessionGemTotal += amount;
+    sessionGemSamples += 1;
+    sessionGemAverage = sessionGemTotal / sessionGemSamples;
+  }
   // Accept the official game from either hosting deployment. This avoids
   // a hard dependency on the Console and game always being hosted as a pair.
   const GAME_ORIGINS = new Set([
@@ -268,6 +286,7 @@
 
   function render(g,filename) {
     currentSave=g;
+    recordSessionSnapshot(g);
     const resources=analyzeResources(g);
     const prestige=analyzePrestige(g);
     const hell=analyzeHell(g);
@@ -292,11 +311,13 @@
 
     const resourceRows = resources.sort((a,b)=>(b.current??0)-(a.current??0)).map(r=>{
       const isSoulGem = /soul[_ -]?gem/i.test(r.key) || /soul[_ -]?gem/i.test(r.name);
-      const rate = isSoulGem ? hell.gemRate : r.diff;
+      const rate = r.diff;
       const rateText = isSoulGem
-        ? (hell.gemRate === null ? "No Hell observation sample" : fmt(hell.gemRate)+" /s (observed estimate)")
+        ? (sessionGemAverage === null ? "Waiting for session snapshots" : fmt(sessionGemAverage)+" average")
         : (rate === null ? "Unavailable" : (rate > 0 ? "+" : "")+fmt(rate)+" /s");
-      const rateSource = isSoulGem ? (hell.gemRate === null ? "Waiting for Hell observation days" : hell.sampleName+" · stochastic average") : "Evolve net change (production − consumption)";
+      const rateSource = isSoulGem
+        ? "Arithmetic mean of "+sessionGemSamples+" snapshots since this Console session began"
+        : "Evolve net change (production − consumption)";
       return [
         r.name,
         r.current===null?"Unavailable":fmt(r.current),
@@ -307,7 +328,7 @@
       ];
     });
     $("resource-summary").innerHTML=renderTable(
-      ["Resource name (Evolve)","Current amount owned","Minimum amount","Maximum storage","Net change per second","Rate source"],
+      ["Resource name (Evolve)","Current amount owned","Minimum amount","Maximum storage","Session average / net change","Calculation source"],
       resourceRows,
       "No resources found in global.resource."
     );
@@ -332,9 +353,9 @@
         ["Hell kills — total observations",fmt(hell.totalKills)],
         ["Soul Gems found — observation period",fmt(hell.periodGems)],
         ["Soul Gems found — total observations",fmt(hell.totalGems)],
-        ["Estimated Soul Gems per second ("+hell.sampleName+")",hell.gemRate===null?"Not enough observation time":fmt(hell.gemRate)+" /s"],
-        ["Estimated Soul Gems per hour ("+hell.sampleName+")",hell.gemRate===null?"Not enough observation time":fmt(hell.gemRate*3600)+" /hour"],
-        ["Estimate sample length",hell.sampleDays>0?fmt(hell.sampleDays)+" game days":"0 game days · estimate unavailable"]
+        ["Average Soul Gem amount across session snapshots",sessionGemAverage===null?"Waiting for first Soul Gem snapshot":fmt(sessionGemAverage)],
+        ["Snapshots included in Soul Gem average",fmt(sessionGemSamples)],
+        ["Console session started",sessionStartedAt===null?"Waiting for first snapshot":new Date(sessionStartedAt).toLocaleTimeString()]
       ],
       "Hell condition data is not present in the received game state."
     );
