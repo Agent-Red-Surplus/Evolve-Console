@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const status = $("auth-status"), gameStatus = $("game-settings-status");
   const say = message => { if(status) status.textContent=message; };
+  const debugEvent = (transport,event,details={}) => { try { window.dispatchEvent(new CustomEvent("EVOLVE_TRANSPORT_DEBUG",{detail:{transport,event,at:Date.now(),...details}})); } catch(e) {} };
   const sayGame = message => { if(gameStatus) gameStatus.textContent=message; };
   const config = window.EVOLVE_FIREBASE_CONFIG;
   const required=["auth-signin","auth-signup","auth-reset","auth-google"];
@@ -49,16 +50,18 @@
           const sentAt=Number(payload.sentAt)||Date.now();
           supabaseLiveConnected=true;
           supabaseLiveLastReceivedAt=Date.now();
-          if(sentAt<=lastLiveSnapshotAt)return;
+          debugEvent("Supabase","snapshot",{sentAt,receivedAt:supabaseLiveLastReceivedAt});
+          if(sentAt<=lastLiveSnapshotAt){debugEvent("Firebase","stale",{sentAt,receivedAt:Date.now()});return;}
           lastLiveSnapshotAt=sentAt;
+          debugEvent("Firebase","snapshot",{sentAt,receivedAt:Date.now()});
           const imported=typeof window.importLiveSnapshot==="function"&&window.importLiveSnapshot(payload.payload,new Date(sentAt),key);
           if(imported)sayGame("Receiving compact live updates over Supabase WebSockets. Firebase remains the fallback; full save explorer uses the separate backup.");
         }catch(e){sayGame("Supabase live update could not be rendered: "+(e.message||e));}
       });
       channel.subscribe(status=>{
         if(supabaseLiveChannel!==channel)return;
-        if(status==="SUBSCRIBED"){supabaseLiveConnected=true;sayGame("Supabase WebSocket subscribed; waiting for its first live update. Firebase fallback is armed.");}
-        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){supabaseLiveConnected=false;supabaseLiveLastReceivedAt=0;sayGame("Supabase Realtime unavailable ("+status+"); Firebase live feed remains active.");}
+        if(status==="SUBSCRIBED"){supabaseLiveConnected=true;debugEvent("Supabase","subscribed");sayGame("Supabase WebSocket subscribed; waiting for its first live update. Firebase fallback is armed.");}
+        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){debugEvent("Supabase",status);supabaseLiveConnected=false;supabaseLiveLastReceivedAt=0;sayGame("Supabase Realtime unavailable ("+status+"); Firebase live feed remains active.");}
       });
     }catch(e){sayGame("Supabase Realtime could not start; Firebase live feed remains active. "+(e.message||e));}
   }
