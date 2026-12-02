@@ -23,25 +23,29 @@
   google.setCustomParameters({prompt:"select_account"});
   const authForm=$("auth-form"), signed=$("auth-signed-in"), settings=$("game-settings");
   const username=$("auth-username"), email=$("auth-email"), password=$("auth-password");
-  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, realtimeSnapshotUnsubscribe=null, supabaseLiveChannel=null, supabaseLiveClient=null, lastLiveSnapshotAt=0, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
+  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, realtimeSnapshotUnsubscribe=null, supabaseLiveChannel=null, supabaseLiveClient=null, supabaseLiveKey="", lastLiveSnapshotAt=0, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const linkRef=key=>db.collection("gameLinks").doc(key);
   const validKey=value=>/^EVK-[A-F0-9]{64}$/.test(value||"");
   async function stopSupabaseLive(){
-    const channel=supabaseLiveChannel;supabaseLiveChannel=null;
-    if(channel&&supabaseLiveClient){try{await supabaseLiveClient.removeChannel(channel);}catch(e){}}
-    supabaseLiveClient=null;
+    // Capture both objects before clearing globals. A new account may start a
+    // different channel while this asynchronous removal is still in flight.
+    const channel=supabaseLiveChannel, client=supabaseLiveClient;
+    supabaseLiveChannel=null;supabaseLiveClient=null;supabaseLiveKey="";
+    if(channel&&client){try{await client.removeChannel(channel);}catch(e){}}
   }
   function startSupabaseLive(key){
     const config=window.EVOLVE_SUPABASE_CONFIG;
     if(!window.supabase||!config||!config.url||!config.publishableKey){sayGame("Supabase live transport is not configured; Firebase live feed remains active.");return;}
-    if(supabaseLiveChannel)return;
+    if(supabaseLiveChannel&&supabaseLiveKey===key)return;
+    if(supabaseLiveChannel)stopSupabaseLive();
     try{
-      supabaseLiveClient=window.supabase.createClient(config.url,config.publishableKey);
-      supabaseLiveChannel=supabaseLiveClient.channel("evolve-live:"+key,{config:{broadcast:{self:false}}});
-      supabaseLiveChannel.on("broadcast",{event:"snapshot"},({payload})=>{
+      const client=window.supabase.createClient(config.url,config.publishableKey);
+      const channel=client.channel("evolve-live:"+key,{config:{broadcast:{self:false}}});
+      supabaseLiveClient=client;supabaseLiveChannel=channel;supabaseLiveKey=key;
+      channel.on("broadcast",{event:"snapshot"},({payload})=>{
         try{
-          if(!payload||payload.gameKey!==key||!payload.payload||typeof payload.payload!=="object")return;
+          if(supabaseLiveChannel!==channel||activeGameKey!==key||!payload||payload.gameKey!==key||!payload.payload||typeof payload.payload!=="object")return;
           const sentAt=Number(payload.sentAt)||Date.now();
           if(sentAt<=lastLiveSnapshotAt)return;
           lastLiveSnapshotAt=sentAt;
@@ -49,7 +53,8 @@
           if(imported)sayGame("Supabase low-latency live feed connected. Firebase full-save backup remains active.");
         }catch(e){sayGame("Supabase live update could not be rendered: "+(e.message||e));}
       });
-      supabaseLiveChannel.subscribe(status=>{
+      channel.subscribe(status=>{
+        if(supabaseLiveChannel!==channel)return;
         if(status==="SUBSCRIBED")sayGame("Supabase Realtime connected; Firebase remains available as fallback.");
         else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")sayGame("Supabase Realtime unavailable ("+status+"); Firebase live feed remains active.");
       });
