@@ -23,10 +23,38 @@
   google.setCustomParameters({prompt:"select_account"});
   const authForm=$("auth-form"), signed=$("auth-signed-in"), settings=$("game-settings");
   const username=$("auth-username"), email=$("auth-email"), password=$("auth-password");
-  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, realtimeSnapshotUnsubscribe=null, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
+  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, realtimeSnapshotUnsubscribe=null, supabaseLiveChannel=null, supabaseLiveClient=null, lastLiveSnapshotAt=0, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const linkRef=key=>db.collection("gameLinks").doc(key);
   const validKey=value=>/^EVK-[A-F0-9]{64}$/.test(value||"");
+  async function stopSupabaseLive(){
+    const channel=supabaseLiveChannel;supabaseLiveChannel=null;
+    if(channel&&supabaseLiveClient){try{await supabaseLiveClient.removeChannel(channel);}catch(e){}}
+    supabaseLiveClient=null;
+  }
+  function startSupabaseLive(key){
+    const config=window.EVOLVE_SUPABASE_CONFIG;
+    if(!window.supabase||!config||!config.url||!config.publishableKey){sayGame("Supabase live transport is not configured; Firebase live feed remains active.");return;}
+    if(supabaseLiveChannel)return;
+    try{
+      supabaseLiveClient=window.supabase.createClient(config.url,config.publishableKey);
+      supabaseLiveChannel=supabaseLiveClient.channel("evolve-live:"+key,{config:{broadcast:{self:false}}});
+      supabaseLiveChannel.on("broadcast",{event:"snapshot"},({payload})=>{
+        try{
+          if(!payload||payload.gameKey!==key||!payload.payload||typeof payload.payload!=="object")return;
+          const sentAt=Number(payload.sentAt)||Date.now();
+          if(sentAt<=lastLiveSnapshotAt)return;
+          lastLiveSnapshotAt=sentAt;
+          const imported=typeof window.importLiveSnapshot==="function"&&window.importLiveSnapshot(payload.payload,new Date(sentAt),key);
+          if(imported)sayGame("Supabase low-latency live feed connected. Firebase full-save backup remains active.");
+        }catch(e){sayGame("Supabase live update could not be rendered: "+(e.message||e));}
+      });
+      supabaseLiveChannel.subscribe(status=>{
+        if(status==="SUBSCRIBED")sayGame("Supabase Realtime connected; Firebase remains available as fallback.");
+        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")sayGame("Supabase Realtime unavailable ("+status+"); Firebase live feed remains active.");
+      });
+    }catch(e){sayGame("Supabase Realtime could not start; Firebase live feed remains active. "+(e.message||e));}
+  }
   // Always try the decoder packaged with this Console first. It is same-origin
   // and does not depend on the separate game deployment being available.
   let decoderLoadPromise=null;
@@ -111,6 +139,8 @@
   function startSnapshotListener(){
     if(snapshotUnsubscribe){snapshotUnsubscribe();snapshotUnsubscribe=null;}
     const key=activeGameKey;
+    lastLiveSnapshotAt=0;
+    stopSupabaseLive();
     if(realtimeUnsubscribe&&rtdb){rtdb.ref("gameLive/"+key).off("value",realtimeUnsubscribe);realtimeUnsubscribe=null;}
     if(realtimeSnapshotUnsubscribe&&rtdb){rtdb.ref("gameLinks/"+key+"/state").off("value",realtimeSnapshotUnsubscribe);realtimeSnapshotUnsubscribe=null;}
     if(!key||!auth.currentUser)return;
@@ -170,13 +200,17 @@
         if(!firestoreFallbackAttempted){firestoreFallbackAttempted=true;loadLatestSnapshot(true);}
       });
 
+      startSupabaseLive(key);
       const liveRef=rtdb.ref("gameLive/"+key);
       const onLiveUpdate=snapshot=>{
         try{
           const data=snapshot.val();
           if(!data||data.gameKey!==key||!data.payload||typeof data.payload!=="object")return;
+          const sentAt=Number(data.sentAt)||Date.now();
+          if(sentAt<=lastLiveSnapshotAt)return;
+          lastLiveSnapshotAt=sentAt;
           const imported=typeof window.importLiveSnapshot==="function"&&window.importLiveSnapshot(
-            data.payload,new Date(data.sentAt||Date.now()),key
+            data.payload,new Date(sentAt),key
           );
           if(imported)sayGame("Fast live dashboard feed connected. Full save backup remains available separately.");
         }catch(e){sayGame("Live dashboard update could not be rendered: "+(e.message||e));}
@@ -256,6 +290,7 @@
       loadAccount(user);
     }else{
       if(snapshotUnsubscribe){snapshotUnsubscribe();snapshotUnsubscribe=null;}
+      stopSupabaseLive();
       if(realtimeUnsubscribe&&rtdb&&activeGameKey){rtdb.ref("gameLive/"+activeGameKey).off("value",realtimeUnsubscribe);realtimeUnsubscribe=null;}
       if(realtimeSnapshotUnsubscribe&&rtdb&&activeGameKey){rtdb.ref("gameLinks/"+activeGameKey+"/state").off("value",realtimeSnapshotUnsubscribe);realtimeSnapshotUnsubscribe=null;}
       activeGameKey="";
