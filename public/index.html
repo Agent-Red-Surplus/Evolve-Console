@@ -112,6 +112,8 @@
  <section class="analytics-pane" id="analytics-pane-stats" role="tabpanel" aria-labelledby="analytics-tab-stats" data-analytics-pane="stats" hidden>
   <div class="section"><h3>Game statistics</h3><span class="muted">Exact statistic paths and recorded values</span></div>
   <div class="panel" id="stats-summary"></div>
+  <div class="section"><h3>Evolve Analytics mod</h3><span class="muted">Run history and milestones from the optional userscript</span></div>
+  <div class="panel" id="mod-analytics-summary"><p class="muted">Install the Evolve Analytics mod in the game to send run-history data here.</p></div>
  </section>
 
  <section class="analytics-pane" id="analytics-pane-save" role="tabpanel" aria-labelledby="analytics-tab-save" data-analytics-pane="save" hidden>
@@ -124,11 +126,11 @@
 
 <footer>Independent project · Evolve save data stays in this browser · No game account or credentials required</footer>
 </main>
-<script src="./js/lz-string.min.js" onerror="document.getElementById('save-status').textContent='Save decoder failed to load (LZString).'"></script><script src="./js/analytics.js?v=20261202-session-average2" onerror="document.getElementById('save-status').textContent='Analytics script failed to load.'"></script>
+<script src="./js/lz-string.min.js" onerror="document.getElementById('save-status').textContent='Save decoder failed to load (LZString).'"></script><script src="./js/analytics.js?v=20261202-mod-analytics1" onerror="document.getElementById('save-status').textContent='Analytics script failed to load.'"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" onerror="document.getElementById('auth-status').textContent='Firebase SDK failed to load. Check whether the browser or network blocks gstatic.com.'"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" onerror="document.getElementById('auth-status').textContent='Firebase Authentication SDK failed to load.'"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" onerror="document.getElementById('auth-status').textContent='Firebase Firestore SDK failed to load.'"></script>
 <script src="./js/firebase-config.js?v=20261202-originfix1" onerror="document.getElementById('auth-status').textContent='Firebase web configuration file failed to load from GitHub Pages.'"></script>
-<script src="./js/auth.js?v=20261202-session-average1" onerror="document.getElementById('auth-status').textContent='Authentication script failed to load from GitHub Pages.'"></script>
+<script src="./js/auth.js?v=20261202-mod-analytics1" onerror="document.getElementById('auth-status').textContent='Authentication script failed to load from GitHub Pages.'"></script>
 
 </body></html>
