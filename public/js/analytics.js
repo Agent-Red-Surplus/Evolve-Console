@@ -8,7 +8,8 @@
   // closure-local variable from a different script.
   window.__EVOLVE_CONSOLE_LIVE_CONNECTED = false;
   let allDataRows = null;
-  const GAME_ORIGIN = window.location.hostname === "agent-red-surplus.github.io" ? "https://agent-red-surplus.github.io" : "https://evolve-modded-d6d9e.web.app";
+  const IS_GITHUB_PAGES = window.location.hostname === "github.io" || window.location.hostname.endsWith(".github.io");
+  const GAME_ORIGIN = IS_GITHUB_PAGES ? "https://agent-red-surplus.github.io" : "https://evolve-modded-d6d9e.web.app";
   const isObj = (v) => v !== null && typeof v === "object";
   const isRecord = (v) => isObj(v) && !Array.isArray(v);
   const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
