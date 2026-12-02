@@ -21,6 +21,33 @@
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const linkRef=key=>db.collection("gameLinks").doc(key);
   const validKey=value=>/^EVK-[A-F0-9]{64}$/.test(value||"");
+  // If the Console's local copy failed, load LZString from the game deployment
+  // that matches this hosting site first, then try the alternate deployment.
+  let decoderLoadPromise=null;
+  function ensureDecoder(){
+    if(window.LZString&&typeof window.LZString.decompressFromBase64==="function")return Promise.resolve();
+    if(decoderLoadPromise)return decoderLoadPromise;
+    const githubGame="https://agent-red-surplus.github.io/Evolve-modded/lib/lz-string.min.js";
+    const firebaseGame="https://evolve-modded-d6d9e.web.app/lib/lz-string.min.js";
+    const candidates=location.hostname==="agent-red-surplus.github.io"?[githubGame,firebaseGame]:[firebaseGame,githubGame];
+    decoderLoadPromise=(async()=>{
+      for(const src of candidates){
+        try{
+          await new Promise((resolve,reject)=>{
+            const script=document.createElement("script");
+            script.src=src+"?v=20261202-hostmatch1";
+            script.onload=()=>window.LZString&&typeof window.LZString.decompressFromBase64==="function"?resolve():reject(new Error("Decoder script loaded but LZString was not defined."));
+            script.onerror=()=>reject(new Error("Could not load "+src));
+            document.head.appendChild(script);
+          });
+          return;
+        }catch(e){console.warn("Cloud save decoder fallback:",e.message);}
+      }
+      decoderLoadPromise=null;
+      throw new Error("Save decoder failed to load from both the matching game host and its fallback.");
+    })();
+    return decoderLoadPromise;
+  }
   function makeKey(){
     const bytes=new Uint8Array(32); crypto.getRandomValues(bytes);
     return "EVK-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
@@ -49,7 +76,7 @@
       const data=doc.data();
       if(data.ownerUid!==auth.currentUser.uid||data.gameKey!==activeGameKey){if(showStatus)sayGame("Cloud key ownership check failed.");return false;}
       if(typeof data.state!=="string"||!data.state){if(showStatus)sayGame("Waiting for the game on your computer to send its first cloud snapshot.");return false;}
-      if(!window.LZString) throw new Error("Save decoder did not load.");
+      await ensureDecoder();
       const decoded=LZString.decompressFromBase64(data.state);
       if(!decoded) throw new Error("The cloud save could not be decompressed.");
       const state=JSON.parse(decoded);
@@ -62,12 +89,12 @@
   function startSnapshotListener(){
     if(snapshotUnsubscribe){snapshotUnsubscribe();snapshotUnsubscribe=null;}
     if(!activeGameKey||!auth.currentUser)return;
-    snapshotUnsubscribe=linkRef(activeGameKey).onSnapshot(doc=>{
+    snapshotUnsubscribe=linkRef(activeGameKey).onSnapshot(async doc=>{
       if(!doc.exists)return;
       const data=doc.data();
       if(data.ownerUid!==auth.currentUser.uid||data.gameKey!==activeGameKey||typeof data.state!=="string"||!data.state)return;
       try{
-        if(!window.LZString)return;
+        await ensureDecoder();
         const decoded=LZString.decompressFromBase64(data.state);
         if(!decoded)return;
         const state=JSON.parse(decoded);
