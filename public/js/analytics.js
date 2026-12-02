@@ -250,6 +250,22 @@
     }, 20000);
   }
 
+  window.importLiveSnapshot = function(state,savedAt,gameId) {
+    if(liveConnected || !state || typeof state!=="object") return false;
+    // The fast feed contains only dashboard fields. Keep the last complete
+    // save object intact for the exhaustive Save Data explorer and downloads.
+    render(state,"Live dashboard · account linked game",true);
+    $("mode").textContent="LIVE CLOUD";
+    $("mode").style.borderColor="#315e50";
+    $("mode").style.color="var(--accent)";
+    $("connection-heading").textContent="Fast live dashboard feed connected.";
+    $("demo-banner").hidden=false;
+    $("save-title").textContent=currentSave?"Live dashboard · full save retained":"Live dashboard";
+    $("save-status").textContent="Live dashboard · Updated "+(savedAt instanceof Date?savedAt.toLocaleTimeString():new Date(savedAt || Date.now()).toLocaleTimeString())+" · Full save backup updates separately";
+    $("import-status").textContent="Receiving compact live updates. The full save explorer uses the separate backup.";
+    return true;
+  };
+
   window.importCloudSnapshot = function(state,savedAt,gameId) {
     if(liveConnected || !state || typeof state!=="object") return false;
     render(state,"Cloud snapshot · account linked game");
@@ -297,12 +313,12 @@
     $("all-data-count").textContent = rows.length.toLocaleString()+" / "+allDataRows.length.toLocaleString()+" fields";
   }
 
-  function render(g,filename) {
+  function render(g,filename,preserveFullSave=false) {
     // Preserve only inner table scroll positions; never force document scrolling.
     const tablePositions = Array.from(document.querySelectorAll(".table-scroll")).map(el => ({
       top: el.scrollTop, left: el.scrollLeft
     }));
-    currentSave=g;
+    if(!preserveFullSave) currentSave=g;
     recordSessionSnapshot(g);
     const resources=analyzeResources(g);
     const prestige=analyzePrestige(g);
@@ -413,7 +429,7 @@
 
     $("all-data-count").textContent="Open Save data to index fields";
     $("all-data-summary").innerHTML='<p class="muted">The full game-state index is built only when you open this tab, reducing memory use during live updates.</p>';
-    if (savePaneActive && (!allDataRows || Date.now() - lastAllDataRefreshAt >= 2000)) {
+    if (!preserveFullSave && savePaneActive && (!allDataRows || Date.now() - lastAllDataRefreshAt >= 2000)) {
       allDataRows = flattenAll(g);
       lastAllDataRefreshAt = Date.now();
       drawAllData($("data-filter").value);
