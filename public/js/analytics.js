@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   let currentSave = null;
   let liveConnected = false;
-  let allDataRows = [];
+  let allDataRows = null;
   const GAME_ORIGIN = window.location.hostname === "agent-red-surplus.github.io" ? "https://agent-red-surplus.github.io" : "https://evolve-modded-d6d9e.web.app";
   const isObj = (v) => v !== null && typeof v === "object";
   const isRecord = (v) => isObj(v) && !Array.isArray(v);
@@ -239,6 +239,14 @@
       rows.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell == null ? "—" : cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   }
   function drawAllData(filter="") {
+    if(!currentSave){
+      $("all-data-summary").innerHTML='<p class="muted">No game save is loaded.</p>';
+      $("all-data-count").textContent="0 fields";
+      return;
+    }
+    // Build the potentially large path/value index only while the user needs
+    // the Save data tab. This avoids duplicating the entire save every 2s live update.
+    if(!allDataRows) allDataRows=flattenAll(currentSave);
     const q=filter.trim().toLowerCase();
     const rows=q ? allDataRows.filter(([p,v])=>p.toLowerCase().includes(q)||v.toLowerCase().includes(q)) : allDataRows;
     $("all-data-summary").innerHTML = renderTable(["Full game-state path","Value"],rows,"No fields were found in the received game state.");
@@ -253,8 +261,8 @@
     const buildings=analyzeBuildings(g);
     const technologies=entries(g.tech).map(([name,level])=>({name,level:num(level),raw:level}));
     const stats=flattenAll(g.stats || {}).map(([path,value])=>["global.stats."+path,value]);
-    const allFields=flattenAll(g);
-    allDataRows=allFields;
+    // Discard the previous full-save index; live snapshots replace it.
+    allDataRows=null;
     const species=g.race && (g.race.species || g.race.name) || "Unknown";
     const built=buildings.reduce((sum,b)=>sum+Math.max(0,b.count),0);
     const meta=[
@@ -264,7 +272,7 @@
       metric("Structure types",fmt(buildings.length),"Initialized sector-level structure records"),
       metric("Total buildings / structures",fmt(built),"Sum of owned structure counts across all sectors"),
       metric("Technologies",fmt(technologies.length),"Every entry in global.tech"),
-      metric("Indexed fields",fmt(allFields.length),"Complete recursive game-state index"),
+      metric("Full save index","On demand","Built only when the Save data tab is opened"),
       metric("Game days",fmt(num(g.stats?.days) ?? 0),"Recorded in game statistics")
     ];
     $("save-meta").innerHTML=meta.join("");
@@ -352,8 +360,9 @@
     $("stats-summary").innerHTML=renderTable(["Exact global.stats path","Recorded value"],stats,
       "No statistics found in global.stats.");
 
-    $("all-data-count").textContent=allFields.length.toLocaleString()+" fields";
-    drawAllData($("data-filter").value);
+    $("all-data-count").textContent="Open Save data to index fields";
+    $("all-data-summary").innerHTML='<p class="muted">The full game-state index is built only when you open this tab, reducing memory use during live updates.</p>';
+    if(document.querySelector('[data-analytics-pane="save"]')?.classList.contains("active")) drawAllData($("data-filter").value);
     $("save-title").textContent=filename || "Evolve game state";
     if(!liveConnected) $("save-status").textContent="Decoded locally. Nothing has been uploaded.";
     $("save-results").hidden=false;
@@ -379,6 +388,12 @@
       pane.style.setProperty("display", selected ? "block" : "none", "important");
       pane.style.setProperty("visibility", selected ? "visible" : "hidden", "important");
     });
+    if(name==="save" && currentSave) drawAllData($("data-filter").value);
+    else if(name!=="save" && allDataRows){
+      allDataRows=null;
+      $("all-data-count").textContent="Open Save data to index fields";
+      $("all-data-summary").innerHTML='<p class="muted">The full game-state index is released when you leave this tab.</p>';
+    }
     const selectedPane = document.querySelector('[data-analytics-pane="' + name + '"]');
     if (selectedPane) selectedPane.scrollIntoView({ block: "nearest", behavior: "auto" });
   }
@@ -421,7 +436,7 @@
   $("decode-button").addEventListener("click",()=>importText($("save-text").value,"Pasted Evolve export"));
   $("reset-button").addEventListener("click",()=>{
     if(liveConnected) return;
-    currentSave=null; allDataRows=[];
+    currentSave=null; allDataRows=null;
     $("save-results").hidden=true; $("demo-banner").hidden=false;
     $("import-status").textContent="No save imported.";
     $("save-file").value=""; $("save-text").value="";
