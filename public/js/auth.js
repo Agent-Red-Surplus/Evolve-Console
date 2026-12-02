@@ -21,30 +21,31 @@
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const linkRef=key=>db.collection("gameLinks").doc(key);
   const validKey=value=>/^EVK-[A-F0-9]{64}$/.test(value||"");
-  // If the Console's local copy failed, load LZString from the game deployment
-  // that matches this hosting site first, then try the alternate deployment.
+  // Always try the decoder packaged with this Console first. It is same-origin
+  // and does not depend on the separate game deployment being available.
   let decoderLoadPromise=null;
   function ensureDecoder(){
     if(window.LZString&&typeof window.LZString.decompressFromBase64==="function")return Promise.resolve();
     if(decoderLoadPromise)return decoderLoadPromise;
+    const localDecoder=new URL("./js/lz-string.min.js",document.baseURI).href;
     const githubGame="https://agent-red-surplus.github.io/Evolve-modded/lib/lz-string.min.js";
     const firebaseGame="https://evolve-modded-d6d9e.web.app/lib/lz-string.min.js";
-    const candidates=location.hostname==="agent-red-surplus.github.io"?[githubGame,firebaseGame]:[firebaseGame,githubGame];
+    const candidates=[localDecoder,...(location.hostname==="agent-red-surplus.github.io"?[githubGame,firebaseGame]:[firebaseGame,githubGame])];
     decoderLoadPromise=(async()=>{
       for(const src of candidates){
         try{
           await new Promise((resolve,reject)=>{
             const script=document.createElement("script");
-            script.src=src+"?v=20261202-hostmatch1";
-            script.onload=()=>window.LZString&&typeof window.LZString.decompressFromBase64==="function"?resolve():reject(new Error("Decoder script loaded but LZString was not defined."));
-            script.onerror=()=>reject(new Error("Could not load "+src));
+            script.src=src+(src.includes("?")?"&":"?")+"v=20261202-decoderretry2";
+            script.onload=()=>window.LZString&&typeof window.LZString.decompressFromBase64==="function"?resolve():reject(new Error("Script loaded, but LZString was not exposed."));
+            script.onerror=()=>reject(new Error("Could not load decoder script: "+src));
             document.head.appendChild(script);
           });
           return;
         }catch(e){console.warn("Cloud save decoder fallback:",e.message);}
       }
       decoderLoadPromise=null;
-      throw new Error("Save decoder failed to load from both the matching game host and its fallback.");
+      throw new Error("LZ-String decoder failed on the Console and both game hosts. Refresh the page; if it repeats, check whether the browser blocks these sites.");
     })();
     return decoderLoadPromise;
   }
