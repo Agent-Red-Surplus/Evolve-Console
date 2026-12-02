@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "gameLinks": {
+      "$gameKey": {
+        ".read": "auth != null && data.child('ownerUid').val() === auth.uid && data.child('gameKey').val() === $gameKey",
+        ".write": "(!data.exists() && auth != null && newData.child('ownerUid').val() === auth.uid && newData.child('gameKey').val() === $gameKey && $gameKey.matches(/^EVK-[A-F0-9]{64}$/)) || (data.exists() && data.child('gameKey').val() === $gameKey && newData.child('gameKey').val() === $gameKey && newData.child('ownerUid').val() === data.child('ownerUid').val() && ((!auth) || (auth != null && auth.uid === data.child('ownerUid').val())))",
+        ".validate": "newData.hasChildren(['ownerUid', 'gameKey', 'state', 'sentAt'])",
+        "ownerUid": { ".validate": "newData.isString()" },
+        "gameKey": { ".validate": "newData.isString() && newData.val() === $gameKey && newData.val().matches(/^EVK-[A-F0-9]{64}$/)" },
+        "state": { ".validate": "newData.isString() && newData.val().length <= 900000" },
+        "sentAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
