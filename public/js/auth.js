@@ -13,7 +13,13 @@
   }
   try { if(!firebase.apps.length) firebase.initializeApp(config); }
   catch(e){ say("Firebase initialization failed: "+e.message); return; }
-  const auth=firebase.auth(), db=firebase.firestore(), rtdb=typeof firebase.database==="function"?firebase.database():null, google=new firebase.auth.GoogleAuthProvider();
+  const auth=firebase.auth(), db=firebase.firestore();
+  // Match the game sender: use HTTPS long-polling from the outset on networks
+  // that block WebSockets, rather than waiting for a failed WS handshake.
+  if(typeof firebase.database==="function"&&firebase.database.INTERNAL&&typeof firebase.database.INTERNAL.forceLongPolling==="function"){
+    firebase.database.INTERNAL.forceLongPolling();
+  }
+  const rtdb=typeof firebase.database==="function"?firebase.database():null, google=new firebase.auth.GoogleAuthProvider();
   google.setCustomParameters({prompt:"select_account"});
   const authForm=$("auth-form"), signed=$("auth-signed-in"), settings=$("game-settings");
   const username=$("auth-username"), email=$("auth-email"), password=$("auth-password");
