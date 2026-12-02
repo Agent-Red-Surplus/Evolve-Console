@@ -124,9 +124,11 @@
 
 <footer>Independent project · Evolve save data stays in this browser · No game account or credentials required</footer>
 </main>
-<script src="js/lz-string.min.js"></script><script src="js/analytics.js?v=20261201-tabfix2"></script>\n<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js"></script><script src="js/auth.js?v=20261201-keyrecover2"></script>
+<script src="/Evolve-Console/js/lz-string.min.js"></script><script src="/Evolve-Console/js/analytics.js?v=20261201-tabfix2"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" onerror="document.getElementById('auth-status').textContent='Firebase SDK failed to load. Check whether the browser or network blocks gstatic.com.'"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" onerror="document.getElementById('auth-status').textContent='Firebase Authentication SDK failed to load.'"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" onerror="document.getElementById('auth-status').textContent='Firebase Firestore SDK failed to load.'"></script>
+<script src="/Evolve-Console/js/firebase-config.js?v=20261202-config1" onerror="document.getElementById('auth-status').textContent='Firebase web configuration file failed to load from GitHub Pages.'"></script>
+<script src="/Evolve-Console/js/auth.js?v=20261202-auth1" onerror="document.getElementById('auth-status').textContent='Authentication script failed to load from GitHub Pages.'"></script>
 
 </body></html>
