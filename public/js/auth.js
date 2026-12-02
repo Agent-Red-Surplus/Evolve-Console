@@ -50,10 +50,9 @@
           const sentAt=Number(payload.sentAt)||Date.now();
           supabaseLiveConnected=true;
           supabaseLiveLastReceivedAt=Date.now();
-          debugEvent("Supabase","snapshot",{sentAt,receivedAt:supabaseLiveLastReceivedAt});
-          if(sentAt<=lastLiveSnapshotAt){debugEvent("Firebase","stale",{sentAt,receivedAt:Date.now()});return;}
+          debugEvent("Supabase","snapshot",{sentAt,receivedAt:supabaseLiveLastReceivedAt,senderId:payload.senderId,sequence:Number(payload.sequence)||null});
+          if(sentAt<=lastLiveSnapshotAt){debugEvent("Supabase","stale",{sentAt,receivedAt:Date.now(),senderId:payload.senderId,sequence:Number(payload.sequence)||null});return;}
           lastLiveSnapshotAt=sentAt;
-          debugEvent("Firebase","snapshot",{sentAt,receivedAt:Date.now()});
           const imported=typeof window.importLiveSnapshot==="function"&&window.importLiveSnapshot(payload.payload,new Date(sentAt),key);
           if(imported)sayGame("Receiving compact live updates over Supabase WebSockets. Firebase remains the fallback; full save explorer uses the separate backup.");
         }catch(e){sayGame("Supabase live update could not be rendered: "+(e.message||e));}
@@ -220,8 +219,9 @@
           // quiet for 3 seconds, Firebase immediately resumes as the live fallback.
           if(supabaseLiveConnected&&supabaseLiveLastReceivedAt&&Date.now()-supabaseLiveLastReceivedAt<3000)return;
           const sentAt=Number(data.sentAt)||Date.now();
-          if(sentAt<=lastLiveSnapshotAt)return;
+          if(sentAt<=lastLiveSnapshotAt){debugEvent("Firebase","stale",{sentAt,receivedAt:Date.now()});return;}
           lastLiveSnapshotAt=sentAt;
+          debugEvent("Firebase","snapshot",{sentAt,receivedAt:Date.now()});
           const imported=typeof window.importLiveSnapshot==="function"&&window.importLiveSnapshot(
             data.payload,new Date(sentAt),key
           );
