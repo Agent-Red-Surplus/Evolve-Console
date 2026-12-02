@@ -1,4 +1,5 @@
 name: Deploy Evolve Console to GitHub Pages
+# Single Pages deployment workflow; legacy duplicate workflow removed.
 
 on:
   push:
