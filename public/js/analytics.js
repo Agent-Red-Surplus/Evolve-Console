@@ -178,6 +178,13 @@
     $("save-title").textContent = "Live game state";
     $("import-status").textContent = "Receiving live stats directly from Evolve.";
   });
+  window.addEventListener("message", event => {
+    if (event.origin !== GAME_ORIGIN || (window.opener && event.source !== window.opener) || !event.data || event.data.type !== "EVOLVE_CLOUD_STATUS") return;
+    const message = String(event.data.message || "Game cloud sync status received.");
+    $("save-status").textContent = "Game cloud sync: " + message;
+    const gameStatus = $("game-settings-status");
+    if (gameStatus) gameStatus.textContent = message;
+  });
   if (window.opener && !window.opener.closed) {
     window.opener.postMessage({type:"EVOLVE_CONSOLE_READY"},GAME_ORIGIN);
   }
