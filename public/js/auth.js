@@ -23,7 +23,7 @@
   google.setCustomParameters({prompt:"select_account"});
   const authForm=$("auth-form"), signed=$("auth-signed-in"), settings=$("game-settings");
   const username=$("auth-username"), email=$("auth-email"), password=$("auth-password");
-  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, realtimeSnapshotUnsubscribe=null, supabaseLiveChannel=null, supabaseLiveClient=null, supabaseLiveKey="", lastLiveSnapshotAt=0, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
+  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, realtimeSnapshotUnsubscribe=null, supabaseLiveChannel=null, supabaseLiveClient=null, supabaseLiveKey="", supabaseLiveConnected=false, supabaseLiveLastReceivedAt=0, lastLiveSnapshotAt=0, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const linkRef=key=>db.collection("gameLinks").doc(key);
   const validKey=value=>/^EVK-[A-F0-9]{64}$/.test(value||"");
@@ -31,7 +31,7 @@
     // Capture both objects before clearing globals. A new account may start a
     // different channel while this asynchronous removal is still in flight.
     const channel=supabaseLiveChannel, client=supabaseLiveClient;
-    supabaseLiveChannel=null;supabaseLiveClient=null;supabaseLiveKey="";
+    supabaseLiveChannel=null;supabaseLiveClient=null;supabaseLiveKey="";supabaseLiveConnected=false;supabaseLiveLastReceivedAt=0;
     if(channel&&client){try{await client.removeChannel(channel);}catch(e){}}
   }
   function startSupabaseLive(key){
@@ -47,16 +47,18 @@
         try{
           if(supabaseLiveChannel!==channel||activeGameKey!==key||!payload||payload.gameKey!==key||!payload.payload||typeof payload.payload!=="object")return;
           const sentAt=Number(payload.sentAt)||Date.now();
+          supabaseLiveConnected=true;
+          supabaseLiveLastReceivedAt=Date.now();
           if(sentAt<=lastLiveSnapshotAt)return;
           lastLiveSnapshotAt=sentAt;
           const imported=typeof window.importLiveSnapshot==="function"&&window.importLiveSnapshot(payload.payload,new Date(sentAt),key);
-          if(imported)sayGame("Supabase low-latency live feed connected. Firebase full-save backup remains active.");
+          if(imported)sayGame("Receiving compact live updates over Supabase WebSockets. Firebase remains the fallback; full save explorer uses the separate backup.");
         }catch(e){sayGame("Supabase live update could not be rendered: "+(e.message||e));}
       });
       channel.subscribe(status=>{
         if(supabaseLiveChannel!==channel)return;
-        if(status==="SUBSCRIBED")sayGame("Supabase Realtime connected; Firebase remains available as fallback.");
-        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")sayGame("Supabase Realtime unavailable ("+status+"); Firebase live feed remains active.");
+        if(status==="SUBSCRIBED"){supabaseLiveConnected=true;sayGame("Supabase WebSocket subscribed; waiting for its first live update. Firebase fallback is armed.");}
+        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){supabaseLiveConnected=false;supabaseLiveLastReceivedAt=0;sayGame("Supabase Realtime unavailable ("+status+"); Firebase live feed remains active.");}
       });
     }catch(e){sayGame("Supabase Realtime could not start; Firebase live feed remains active. "+(e.message||e));}
   }
@@ -211,6 +213,9 @@
         try{
           const data=snapshot.val();
           if(!data||data.gameKey!==key||!data.payload||typeof data.payload!=="object")return;
+          // Prefer Supabase when it is actively delivering. If its stream goes
+          // quiet for 3 seconds, Firebase immediately resumes as the live fallback.
+          if(supabaseLiveConnected&&supabaseLiveLastReceivedAt&&Date.now()-supabaseLiveLastReceivedAt<3000)return;
           const sentAt=Number(data.sentAt)||Date.now();
           if(sentAt<=lastLiveSnapshotAt)return;
           lastLiveSnapshotAt=sentAt;
