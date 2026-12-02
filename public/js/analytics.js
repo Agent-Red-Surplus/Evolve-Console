@@ -8,6 +8,7 @@
   // closure-local variable from a different script.
   window.__EVOLVE_CONSOLE_LIVE_CONNECTED = false;
   let allDataRows = null;
+  let lastAllDataRefreshAt = 0;
   // Session-wide Soul Gem average: every state snapshot received by this Console
   // contributes one sample, starting with the first snapshot in this page session.
   let sessionGemTotal = 0;
@@ -203,36 +204,58 @@
     if (!panel) return;
     try {
       const parseRaw = value => value ? JSON.parse(value) : null;
+      const config = parseRaw(payload.config) || {};
       const rawHistory = payload.history;
       let history = null;
       if (rawHistory) {
-        const parsed = rawHistory.startsWith("{")
-          ? rawHistory
-          : (window.LZString && window.LZString.decompressFromBase64(rawHistory));
+        const parsed = rawHistory.startsWith("{") ? rawHistory :
+          (window.LZString && window.LZString.decompressFromBase64(rawHistory));
         history = parsed ? JSON.parse(parsed) : null;
       }
       const latest = parseRaw(payload.latest);
       const runs = Array.isArray(history && history.runs) ? history.runs : [];
-      const rows = [
-        ["Mod status", "Connected"],
-        ["Completed runs recorded", fmt(runs.length)],
-        ["Milestone types tracked", fmt(Object.keys(history && history.milestones || {}).length)],
-        ["Current / latest run", latest && latest.run != null ? fmt(latest.run) : "Not recorded"],
-        ["Latest run universe", latest && latest.universe || "Not recorded"],
-        ["Latest run game days", latest && latest.totalDays != null ? fmt(latest.totalDays) : "Not recorded"],
-        ["Latest run milestones", latest && latest.milestones ? fmt(Object.keys(latest.milestones).length) : "Not recorded"]
+      const milestoneIDs = Object.fromEntries(Object.entries(history && history.milestones || {}).map(([name,id]) => [String(id),name]));
+      const views = Array.isArray(config.views) ? config.views : [];
+      const latestMilestones = Object.entries(latest && latest.milestones || {}).map(([name,day]) => [name,fmt(day)+" game days"]);
+      const summary = [
+        ["Mod status","Connected · Evolve Analytics 0.15.14"],
+        ["Run recording",config.recordRuns === false ? "Paused" : "Enabled"],
+        ["Saved analytics views",fmt(views.length)],
+        ["Completed runs recorded",fmt(runs.length)],
+        ["Milestone types tracked",fmt(Object.keys(history && history.milestones || {}).length)],
+        ["Current / latest run",latest && latest.run != null ? fmt(latest.run) : "Not recorded"],
+        ["Latest run universe",latest && latest.universe || "Not recorded"],
+        ["Latest run star level",latest && latest.starLevel != null ? fmt(latest.starLevel) : "Not recorded"],
+        ["Latest run game days",latest && latest.totalDays != null ? fmt(latest.totalDays) : "Not recorded"],
+        ["Latest run race",latest && latest.raceName || "Not recorded"],
+        ["Latest run combat deaths",latest && latest.combatDeaths != null ? fmt(latest.combatDeaths) : "Not recorded"],
+        ["Latest run milestones",fmt(latestMilestones.length)]
       ];
-      panel.innerHTML = renderTable(["Evolve Analytics mod metric","Recorded value"], rows,
-        "The Evolve Analytics mod has not recorded any run history yet.");
-      if (runs.length) {
-        const recent = runs.slice(-12).reverse().map((run,index)=>[
+      const summaryHtml = renderTable(["Evolve Analytics mod metric","Recorded value"],summary,"No run data recorded yet.");
+      const recentRuns = runs.slice(-20).reverse().map((run,index)=>[
+        run.run == null ? "Run "+(runs.length-index) : fmt(run.run),
+        run.universe || "Unknown",
+        run.starLevel == null ? "—" : fmt(run.starLevel),
+        Array.isArray(run.milestones) && run.milestones.length ? fmt(run.milestones[run.milestones.length-1][1]) : "—",
+        run.raceName || "—",
+        run.combatDeaths == null ? "—" : fmt(run.combatDeaths),
+        Array.isArray(run.milestones) ? fmt(run.milestones.length) : "0"
+      ]);
+      const runsHtml = renderTable(["Run","Universe","Stars","Game days","Race","Combat deaths","Milestones"],recentRuns,"No completed runs have been recorded.");
+      const latestHtml = renderTable(["Latest run milestone","Reached at"],latestMilestones,"No latest-run milestones recorded.");
+      const historicMilestones = runs.slice(-20).reverse().flatMap((run,index)=>
+        (Array.isArray(run.milestones) ? run.milestones : []).map(([id,day])=>[
           run.run == null ? "Run "+(runs.length-index) : fmt(run.run),
-          run.universe || "Unknown",
-          run.totalDays == null ? "—" : fmt(run.totalDays),
-          run.milestones ? fmt(Object.keys(run.milestones).length) : "0"
-        ]);
-        panel.innerHTML += renderTable(["Recent run","Universe","Game days","Milestones"], recent, "No completed runs.");
-      }
+          milestoneIDs[String(id)] || "Milestone "+id,
+          day == null ? "—" : fmt(day)+" game days"
+        ])
+      ).slice(0,250);
+      const milestoneHtml = renderTable(["Run","Milestone","Reached at"],historicMilestones,"No historical milestones recorded in the latest 20 runs.");
+      const viewsHtml = renderTable(["Saved view","Reset type","Universe","Star level","Tracked milestones"],views.map((view,index)=>[
+        view.name || "View "+(index+1),view.resetType || "All",view.universe || "All",
+        view.starLevel == null ? "All" : fmt(view.starLevel),fmt(Object.keys(view.milestones || {}).length)
+      ]),"No custom analytics views saved.");
+      panel.innerHTML = summaryHtml + runsHtml + latestHtml + milestoneHtml + viewsHtml;
     } catch (err) {
       panel.innerHTML = '<p class="muted">Analytics mod data was received but could not be decoded. Update the userscript and reload the game.</p>';
       console.warn("Could not decode Evolve Analytics mod data.", err);
@@ -324,16 +347,27 @@
     }
     // Build the potentially large path/value index only while the user needs
     // the Save data tab. This avoids duplicating the entire save every 2s live update.
-    if(!allDataRows) allDataRows=flattenAll(currentSave);
+    if(!allDataRows) {
+      allDataRows=flattenAll(currentSave);
+      lastAllDataRefreshAt=Date.now();
+    }
     const q=filter.trim().toLowerCase();
     const rows=q ? allDataRows.filter(([p,v])=>p.toLowerCase().includes(q)||v.toLowerCase().includes(q)) : allDataRows;
-    $("all-data-summary").innerHTML = renderTable(["Full game-state path","Value"],rows,"No fields were found in the received game state.");
+    const panel=$("all-data-summary");
+    const previous=panel.querySelector(".table-scroll");
+    const top=previous ? previous.scrollTop : 0;
+    const left=previous ? previous.scrollLeft : 0;
+    const html=renderTable(["Full game-state path","Value"],rows,"No fields were found in the received game state.");
+    if(panel.innerHTML!==html) {
+      panel.innerHTML=html;
+      const next=panel.querySelector(".table-scroll");
+      if(next) { next.scrollTop=top; next.scrollLeft=left; }
+    }
     $("all-data-count").textContent = rows.length.toLocaleString()+" / "+allDataRows.length.toLocaleString()+" fields";
   }
 
   function render(g,filename) {
-    // Preserve the reader's position while the live snapshot refreshes tables.
-    const pageY = window.scrollY;
+    // Preserve only inner table scroll positions; never force document scrolling.
     const tablePositions = Array.from(document.querySelectorAll(".table-scroll")).map(el => ({
       top: el.scrollTop, left: el.scrollLeft
     }));
@@ -345,8 +379,8 @@
     const buildings=analyzeBuildings(g);
     const technologies=entries(g.tech).map(([name,level])=>({name,level:num(level),raw:level}));
     const stats=flattenAll(g.stats || {}).map(([path,value])=>["global.stats."+path,value]);
-    // Discard the previous full-save index; live snapshots replace it.
-    allDataRows=null;
+    const savePaneActive = document.querySelector('[data-analytics-pane="save"]')?.classList.contains("active") === true;
+    if (!savePaneActive) allDataRows = null;
     const species=g.race && (g.race.species || g.race.name) || "Unknown";
     const built=buildings.reduce((sum,b)=>sum+Math.max(0,b.count),0);
     const meta=[
@@ -448,20 +482,22 @@
 
     $("all-data-count").textContent="Open Save data to index fields";
     $("all-data-summary").innerHTML='<p class="muted">The full game-state index is built only when you open this tab, reducing memory use during live updates.</p>';
-    if(document.querySelector('[data-analytics-pane="save"]')?.classList.contains("active")) drawAllData($("data-filter").value);
+    if (savePaneActive && (!allDataRows || Date.now() - lastAllDataRefreshAt >= 2000)) {
+      allDataRows = flattenAll(g);
+      lastAllDataRefreshAt = Date.now();
+      drawAllData($("data-filter").value);
+    }
     $("save-title").textContent=filename || "Evolve game state";
     if(!liveConnected) $("save-status").textContent="Decoded locally. Nothing has been uploaded.";
     $("save-results").hidden=false;
     $("demo-banner").hidden=true;
     $("import-status").textContent="Successfully decoded an Evolve save.";
     if (analyticsModData) renderAnalyticsModData(analyticsModData);
-    // Recreated table wrappers receive their previous scroll offsets after layout.
     window.requestAnimationFrame(() => {
       document.querySelectorAll(".table-scroll").forEach((el,index) => {
         const pos = tablePositions[index];
         if (pos) { el.scrollTop = pos.top; el.scrollLeft = pos.left; }
       });
-      if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo({ top: pageY, behavior: "instant" });
     });
   }
 
@@ -486,6 +522,7 @@
     if(name==="save" && currentSave) drawAllData($("data-filter").value);
     else if(name!=="save" && allDataRows){
       allDataRows=null;
+      lastAllDataRefreshAt=0;
       $("all-data-count").textContent="Open Save data to index fields";
       $("all-data-summary").innerHTML='<p class="muted">The full game-state index is released when you leave this tab.</p>';
     }
