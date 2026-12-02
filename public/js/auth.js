@@ -90,20 +90,36 @@
     if(snapshotUnsubscribe){snapshotUnsubscribe();snapshotUnsubscribe=null;}
     if(!activeGameKey||!auth.currentUser)return;
     snapshotUnsubscribe=linkRef(activeGameKey).onSnapshot(async doc=>{
-      if(!doc.exists)return;
-      const data=doc.data();
-      if(data.ownerUid!==auth.currentUser.uid||data.gameKey!==activeGameKey||typeof data.state!=="string"||!data.state)return;
-      // Live telemetry is fresher than the 15-second cloud snapshot; don't
-      // decompress/parse the same large save in the background while connected.
-      if(liveConnected)return;
       try{
+        if(!doc.exists){
+          sayGame("Your cloud key is linked, but the game has not created a snapshot yet. Open Evolve and attach this key.");
+          return;
+        }
+        const data=doc.data();
+        if(data.ownerUid!==auth.currentUser.uid||data.gameKey!==activeGameKey){
+          sayGame("Cloud snapshot ownership check failed. Recover the key or contact support.");
+          return;
+        }
+        if(typeof data.state!=="string"||!data.state){
+          sayGame("Waiting for the game to upload its first cloud snapshot. Open Evolve, attach this key, and keep the game running.");
+          return;
+        }
+        // Live telemetry is fresher than the 15-second cloud snapshot; don't
+        // decompress/parse the same large save in the background while connected.
+        if(liveConnected){
+          sayGame("Live game data is connected. Showing the current game; cloud snapshot loading is not needed.");
+          return;
+        }
         await ensureDecoder();
         const decoded=LZString.decompressFromBase64(data.state);
-        if(!decoded)return;
+        if(!decoded){
+          sayGame("A cloud snapshot arrived, but it could not be decompressed. Check that the game and Console use matching versions.");
+          return;
+        }
         const state=JSON.parse(decoded);
         const savedAt=data.updatedAt&&data.updatedAt.toDate?data.updatedAt.toDate():new Date(data.sentAt||Date.now());
         const imported=typeof window.importCloudSnapshot==="function"&&window.importCloudSnapshot(state,savedAt,activeGameKey);
-        if(imported)sayGame("Latest cloud snapshot updated automatically.");
+        sayGame(imported?"Latest cloud snapshot loaded automatically.":"Cloud snapshot received; the live/current game state is newer or already loaded.");
       }catch(e){sayGame("Cloud snapshot update could not be decoded: "+(e.message||e));}
     },error=>sayGame("Cloud snapshot listener failed: "+(error.message||error)));
   }
