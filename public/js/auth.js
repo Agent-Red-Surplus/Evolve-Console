@@ -30,7 +30,7 @@
     const localDecoder=new URL("./js/lz-string.min.js",document.baseURI).href;
     const githubGame="https://agent-red-surplus.github.io/Evolve-modded/lib/lz-string.min.js";
     const firebaseGame="https://evolve-modded-d6d9e.web.app/lib/lz-string.min.js";
-    const candidates=[localDecoder,...(location.hostname==="agent-red-surplus.github.io"?[githubGame,firebaseGame]:[firebaseGame,githubGame])];
+    const candidates=[localDecoder,...((location.hostname==="github.io"||location.hostname.endsWith(".github.io"))?[githubGame,firebaseGame]:[firebaseGame,githubGame])];
     decoderLoadPromise=(async()=>{
       for(const src of candidates){
         try{
