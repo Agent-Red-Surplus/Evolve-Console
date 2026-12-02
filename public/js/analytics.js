@@ -184,13 +184,13 @@
 
   window.importCloudSnapshot = function(state,savedAt,gameId) {
     if(liveConnected || !state || typeof state!=="object") return false;
-    render(state,"Cloud snapshot · account linked game);
+    render(state,"Cloud snapshot · account linked game");
     $("mode").textContent="CLOUD SNAPSHOT";
     $("mode").style.borderColor="#315e50";
     $("mode").style.color="var(--accent)";
     $("connection-heading").textContent="Cloud snapshot imported.";
     $("demo-banner").hidden=false;
-    $("save-status").textContent="Cloud save · Last updated "+(savedAt instanceof Date?savedAt.toLocaleString():new Date(savedAt || Date.now()).toLocaleString())+" · Account cloud save;
+    $("save-status").textContent="Cloud save · Last updated "+(savedAt instanceof Date?savedAt.toLocaleString():new Date(savedAt || Date.now()).toLocaleString())+" · Account cloud save";
     return true;
   };
 
