@@ -173,7 +173,11 @@
     await auth.sendPasswordResetEmail(value);say("Password reset email sent. Check your inbox and spam folder.");
   }));
   $("auth-google").addEventListener("click",()=>run(async()=>{await auth.signInWithPopup(google);say("Signed in with Google.");}));
-  $("auth-signout").addEventListener("click",()=>run(()=>auth.signOut()));
+  $("auth-signout").addEventListener("click",()=>run(async()=>{
+    await auth.signOut();
+    // Reset the console UI and Firebase-bound state immediately after sign-out.
+    window.location.reload();
+  }));
   auth.onAuthStateChanged(user=>{
     authForm.hidden=!!user;signed.hidden=!user;settings.hidden=!user;
     if(user){
