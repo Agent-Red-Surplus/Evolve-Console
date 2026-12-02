@@ -17,7 +17,7 @@
   google.setCustomParameters({prompt:"select_account"});
   const authForm=$("auth-form"), signed=$("auth-signed-in"), settings=$("game-settings");
   const username=$("auth-username"), email=$("auth-email"), password=$("auth-password");
-  let activeGameKey="", loadingAccount=false;
+  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null;
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const linkRef=key=>db.collection("gameLinks").doc(key);
   const validKey=value=>/^EVK-[A-F0-9]{64}$/.test(value||"");
@@ -59,6 +59,24 @@
       return !!imported;
     }catch(e){if(showStatus)sayGame("Could not load cloud save: "+(e.message||"Firestore error"));return false;}
   }
+  function startSnapshotListener(){
+    if(snapshotUnsubscribe){snapshotUnsubscribe();snapshotUnsubscribe=null;}
+    if(!activeGameKey||!auth.currentUser)return;
+    snapshotUnsubscribe=linkRef(activeGameKey).onSnapshot(doc=>{
+      if(!doc.exists)return;
+      const data=doc.data();
+      if(data.ownerUid!==auth.currentUser.uid||data.gameKey!==activeGameKey||typeof data.state!=="string"||!data.state)return;
+      try{
+        if(!window.LZString)return;
+        const decoded=LZString.decompressFromBase64(data.state);
+        if(!decoded)return;
+        const state=JSON.parse(decoded);
+        const savedAt=data.updatedAt&&data.updatedAt.toDate?data.updatedAt.toDate():new Date(data.sentAt||Date.now());
+        const imported=typeof window.importCloudSnapshot==="function"&&window.importCloudSnapshot(state,savedAt,activeGameKey);
+        if(imported)sayGame("Latest cloud snapshot updated automatically.");
+      }catch(e){sayGame("Cloud snapshot update could not be decoded: "+(e.message||e));}
+    },error=>sayGame("Cloud snapshot listener failed: "+(error.message||error)));
+  }
   async function loadAccount(user){
     loadingAccount=true; settings.hidden=false;
     try{
@@ -68,6 +86,7 @@
       $("game-key-recover").disabled=false;
       sayGame("One permanent cloud key is saved to your account. Attach it in the game on your computer.");
       await loadLatestSnapshot(true);
+      startSnapshotListener();
     }catch(e){
       activeGameKey="";
       $("game-key-value").textContent="Could not load key";
@@ -115,6 +134,7 @@
       say(user.emailVerified?"Signed in · email verified.":"Signed in · email verification pending.");
       loadAccount(user);
     }else{
+      if(snapshotUnsubscribe){snapshotUnsubscribe();snapshotUnsubscribe=null;}
       activeGameKey="";
       $("game-key-value").textContent="Sign in to create your one cloud key";
       $("game-key-copy").disabled=true;
