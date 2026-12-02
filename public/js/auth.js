@@ -111,8 +111,9 @@
       $("game-key-value").textContent=activeGameKey;
       $("game-key-copy").disabled=false;
       $("game-key-recover").disabled=false;
-      sayGame("One permanent cloud key is saved to your account. Attach it in the game on your computer.");
-      await loadLatestSnapshot(true);
+      sayGame("One permanent cloud key is saved to your account. Loading the latest snapshot…");
+      // Firestore's onSnapshot immediately supplies the current document and then
+      // future changes. Avoid a separate get() followed by the same initial event.
       startSnapshotListener();
     }catch(e){
       activeGameKey="";
@@ -129,7 +130,7 @@
     $("game-key-copy").disabled=false;
     $("game-key-recover").disabled=false;
     sayGame("Recovered the same permanent cloud key from your account. No new key was generated.");
-    await loadLatestSnapshot(false);
+    startSnapshotListener();
   }));
   $("game-key-copy").addEventListener("click",()=>run(async()=>{
     if(!validKey(activeGameKey))throw new Error("Your account cloud key is not ready.");
