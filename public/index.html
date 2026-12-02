@@ -67,6 +67,7 @@
   <button type="button" class="analytics-tab" id="analytics-tab-buildings" role="tab" aria-selected="false" aria-controls="analytics-pane-buildings" data-analytics-tab="buildings" onclick="window.switchAnalyticsTab('buildings')">Buildings</button>
   <button type="button" class="analytics-tab" id="analytics-tab-tech" role="tab" aria-selected="false" aria-controls="analytics-pane-tech" data-analytics-tab="tech" onclick="window.switchAnalyticsTab('tech')">Technologies</button>
   <button type="button" class="analytics-tab" id="analytics-tab-stats" role="tab" aria-selected="false" aria-controls="analytics-pane-stats" data-analytics-tab="stats" onclick="window.switchAnalyticsTab('stats')">Statistics</button>
+  <button type="button" class="analytics-tab" id="analytics-tab-debug" role="tab" aria-selected="false" aria-controls="analytics-pane-debug" data-analytics-tab="debug" onclick="window.switchAnalyticsTab(&quot;debug&quot;)">Debug</button>
   <button type="button" class="analytics-tab" id="analytics-tab-save" role="tab" aria-selected="false" aria-controls="analytics-pane-save" data-analytics-tab="save" onclick="window.switchAnalyticsTab('save')">Save data</button>
  </nav>
 
@@ -115,6 +116,23 @@
 
  </section>
 
+
+ <section class="analytics-pane" id="analytics-pane-debug" role="tabpanel" aria-labelledby="analytics-tab-debug" data-analytics-pane="debug" hidden>
+  <div class="section"><h3>Live transport diagnostics</h3><span class="muted" id="debug-session">Waiting for telemetry</span></div>
+  <div class="analytics-note"><strong>Read-only diagnostics.</strong> Counts snapshots received by this Console, not Supabase billing requests. Broadcasts that never reach this browser cannot be counted directly; sequence/timing instrumentation can help identify gaps.</div>
+  <div class="metric-grid">
+   <article class="metric-card"><div class="muted">Supabase connection</div><div class="metric-value" id="debug-status">Waiting</div></article>
+   <article class="metric-card"><div class="muted">Latest snapshot age</div><div class="metric-value" id="debug-age">—</div></article>
+   <article class="metric-card"><div class="muted">Supabase received / min</div><div class="metric-value" id="debug-supa-rate">0</div></article>
+   <article class="metric-card"><div class="muted">Firebase received / min</div><div class="metric-value" id="debug-firebase-rate">0</div></article>
+   <article class="metric-card"><div class="muted">Average delay</div><div class="metric-value" id="debug-average">—</div></article>
+   <article class="metric-card"><div class="muted">95th percentile delay</div><div class="metric-value" id="debug-p95">—</div></article>
+   <article class="metric-card"><div class="muted">Longest receive gap</div><div class="metric-value" id="debug-gap">—</div></article>
+   <article class="metric-card"><div class="muted">Stale snapshots</div><div class="metric-value" id="debug-stale">0</div></article>
+  </div>
+  <div class="section"><h3>Broadcast monitor</h3><span class="muted" id="debug-count">0 events</span></div>
+  <div class="panel"><div class="actions"><button class="btn" id="debug-export">Export diagnostics JSON</button><button class="btn" id="debug-reset">Reset measurements</button></div><div id="debug-log"></div></div>
+ </section>
  <section class="analytics-pane" id="analytics-pane-save" role="tabpanel" aria-labelledby="analytics-tab-save" data-analytics-pane="save" hidden>
   <div class="section"><h3>Complete game-state explorer</h3><span class="muted" id="all-data-count">All saved fields</span></div>
   <div class="panel"><p class="muted">Search every field received from Evolve, including settings, nested systems, history, and fields not yet mapped into the main tabs.</p><input id="data-filter" type="search" placeholder="Search exact field name or value" style="width:100%;background:#0c1520;border:1px solid #34485d;border-radius:9px;padding:11px;color:var(--text);font:inherit;margin-bottom:12px"><div id="all-data-summary"></div></div>
@@ -133,6 +151,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./js/firebase-config.js?v=20261202-rtdbpreview1" onerror="document.getElementById('auth-status').textContent='Firebase web configuration file failed to load from GitHub Pages.'"></script>
 <script src="./js/supabase-config.js?v=20261202-live1"></script>
-<script src="./js/auth.js?v=20261202-supabaselive3" onerror="document.getElementById('auth-status').textContent='Authentication script failed to load from GitHub Pages.'"></script>
+<script src="./js/auth.js?v=20261202-debug1" onerror="document.getElementById('auth-status').textContent='Authentication script failed to load from GitHub Pages.'"></script>
 
+<script src="./js/debug.js?v=20261202-debug1"></script>
 </body></html>
