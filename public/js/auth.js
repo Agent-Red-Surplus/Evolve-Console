@@ -106,7 +106,7 @@
         }
         // Live telemetry is fresher than the 15-second cloud snapshot; don't
         // decompress/parse the same large save in the background while connected.
-        if(liveConnected){
+        if(window.__EVOLVE_CONSOLE_LIVE_CONNECTED){
           sayGame("Live game data is connected. Showing the current game; cloud snapshot loading is not needed.");
           return;
         }
