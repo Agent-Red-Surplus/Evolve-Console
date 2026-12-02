@@ -255,7 +255,15 @@
         view.name || "View "+(index+1),view.resetType || "All",view.universe || "All",
         view.starLevel == null ? "All" : fmt(view.starLevel),fmt(Object.keys(view.milestones || {}).length)
       ]),"No custom analytics views saved.");
-      panel.innerHTML = summaryHtml + runsHtml + latestHtml + milestoneHtml + viewsHtml;
+      const panelScrolls = Array.from(panel.querySelectorAll(".table-scroll")).map(el => ({top:el.scrollTop,left:el.scrollLeft}));
+      const nextHtml = summaryHtml + runsHtml + latestHtml + milestoneHtml + viewsHtml;
+      if (panel.innerHTML !== nextHtml) {
+        panel.innerHTML = nextHtml;
+        window.requestAnimationFrame(() => panel.querySelectorAll(".table-scroll").forEach((el,index) => {
+          const pos=panelScrolls[index];
+          if(pos) { el.scrollTop=pos.top; el.scrollLeft=pos.left; }
+        }));
+      }
     } catch (err) {
       panel.innerHTML = '<p class="muted">Analytics mod data was received but could not be decoded. Update the userscript and reload the game.</p>';
       console.warn("Could not decode Evolve Analytics mod data.", err);
@@ -492,7 +500,6 @@
     $("save-results").hidden=false;
     $("demo-banner").hidden=true;
     $("import-status").textContent="Successfully decoded an Evolve save.";
-    if (analyticsModData) renderAnalyticsModData(analyticsModData);
     window.requestAnimationFrame(() => {
       document.querySelectorAll(".table-scroll").forEach((el,index) => {
         const pos = tablePositions[index];
