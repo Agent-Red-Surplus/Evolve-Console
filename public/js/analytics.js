@@ -5,7 +5,7 @@
   let currentSave = null;
   let liveConnected = false;
   let allDataRows = [];
-  const GAME_ORIGIN = "https://evolve-modded-d6d9e.web.app";
+  const GAME_ORIGIN = window.location.hostname === "agent-red-surplus.github.io" ? "https://agent-red-surplus.github.io" : "https://evolve-modded-d6d9e.web.app";
   const isObj = (v) => v !== null && typeof v === "object";
   const isRecord = (v) => isObj(v) && !Array.isArray(v);
   const num = (v) => typeof v === "number" && Number.isFinite(v) ? v : (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -170,7 +170,7 @@
   }
 
   window.addEventListener("message", (event) => {
-    if (event.origin !== GAME_ORIGIN || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
+    if (event.origin !== GAME_ORIGIN || (window.opener && event.source !== window.opener) || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
     if (!event.data.state || typeof event.data.state !== "object") return;
     setLiveStatus(true,event.data.sentAt);
     render(event.data.state,"Live Evolve game");
