@@ -18,16 +18,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Generate Firebase web configuration from repository secrets
+      - name: Generate Firebase and Supabase browser configuration
         env:
           FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
           FIREBASE_WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           test -n "$FIREBASE_WEB_API_KEY" || (echo "Missing FIREBASE_WEB_API_KEY repository secret" && exit 1)
           test -n "$FIREBASE_WEB_APP_ID" || (echo "Missing FIREBASE_WEB_APP_ID repository secret" && exit 1)
+          test -n "$SUPABASE_PUBLISHABLE_KEY" || (echo "Missing SUPABASE_PUBLISHABLE_KEY repository secret" && exit 1)
           node <<'NODE'
           const fs = require('fs');
-          const config = {
+          const firebase = {
             apiKey: process.env.FIREBASE_WEB_API_KEY,
             authDomain: "evolve-console-d6d9e.firebaseapp.com",
             projectId: "evolve-console-d6d9e",
@@ -35,7 +37,13 @@ jobs:
             appId: process.env.FIREBASE_WEB_APP_ID
           };
           fs.writeFileSync("public/js/firebase-config.js",
-            "window.EVOLVE_FIREBASE_CONFIG = " + JSON.stringify(config, null, 2) + ";" + String.fromCharCode(10));
+            "window.EVOLVE_FIREBASE_CONFIG = " + JSON.stringify(firebase, null, 2) + ";" + String.fromCharCode(10));
+          const supabase = {
+            url: "https://dihqhiromgsiihwujtgp.supabase.co",
+            publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY
+          };
+          fs.writeFileSync("public/js/supabase-config.js",
+            "window.EVOLVE_SUPABASE_CONFIG = " + JSON.stringify(supabase, null, 2) + ";" + String.fromCharCode(10));
           NODE
 
       - name: Deploy to Firebase Hosting
@@ -44,5 +52,3 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ${{ secrets.FIREBASE_PROJECT_ID }}
           channelId: live
-
-
