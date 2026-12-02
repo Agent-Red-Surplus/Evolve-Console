@@ -2,6 +2,12 @@ name: Deploy Evolve Console Firebase security rules
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - database.rules.json
+      - firebase.json
+      - .github/workflows/deploy-firestore-rules.yml
 
 jobs:
   deploy-rules:
