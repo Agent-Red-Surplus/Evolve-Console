@@ -17,7 +17,7 @@
   google.setCustomParameters({prompt:"select_account"});
   const authForm=$("auth-form"), signed=$("auth-signed-in"), settings=$("game-settings");
   const username=$("auth-username"), email=$("auth-email"), password=$("auth-password");
-  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
+  let activeGameKey="", loadingAccount=false, snapshotUnsubscribe=null, realtimeUnsubscribe=null, realtimeSnapshotUnsubscribe=null, firestoreFallbackAttempted=false, realtimeAvailable=!!rtdb;
   const profileRef=()=>db.collection("users").doc(auth.currentUser.uid);
   const linkRef=key=>db.collection("gameLinks").doc(key);
   const validKey=value=>/^EVK-[A-F0-9]{64}$/.test(value||"");
@@ -104,66 +104,86 @@
   }
   function startSnapshotListener(){
     if(snapshotUnsubscribe){snapshotUnsubscribe();snapshotUnsubscribe=null;}
-    if(realtimeUnsubscribe&&rtdb){rtdb.ref("gameLinks/"+activeGameKey).off("value",realtimeUnsubscribe);realtimeUnsubscribe=null;}
-    if(!activeGameKey||!auth.currentUser)return;
+    const key=activeGameKey;
+    if(realtimeUnsubscribe&&rtdb){rtdb.ref("gameLive/"+key).off("value",realtimeUnsubscribe);realtimeUnsubscribe=null;}
+    if(realtimeSnapshotUnsubscribe&&rtdb){rtdb.ref("gameLinks/"+key+"/state").off("value",realtimeSnapshotUnsubscribe);realtimeSnapshotUnsubscribe=null;}
+    if(!key||!auth.currentUser)return;
     firestoreFallbackAttempted=false;
     if(!realtimeAvailable){
-      snapshotUnsubscribe=linkRef(activeGameKey).onSnapshot(async doc=>{
+      snapshotUnsubscribe=linkRef(key).onSnapshot(async doc=>{
         try{
           if(!doc.exists)return;
           const data=doc.data();
-          if(data.ownerUid!==auth.currentUser.uid||data.gameKey!==activeGameKey||typeof data.state!=="string"||!data.state)return;
+          if(data.ownerUid!==auth.currentUser.uid||data.gameKey!==key||typeof data.state!=="string"||!data.state)return;
           await ensureDecoder();
           const decoded=LZString.decompressFromBase64(data.state);
           if(!decoded)throw new Error("The cloud save could not be decompressed.");
-          const imported=window.importCloudSnapshot(JSON.parse(decoded),data.updatedAt&&data.updatedAt.toDate?data.updatedAt.toDate():new Date(data.sentAt||Date.now()),activeGameKey);
+          const imported=window.importCloudSnapshot(JSON.parse(decoded),data.updatedAt&&data.updatedAt.toDate?data.updatedAt.toDate():new Date(data.sentAt||Date.now()),key);
           sayGame(imported?"Latest Firestore backup loaded.":"Showing the newer game state.");
         }catch(e){sayGame("Cloud backup could not be decoded: "+(e.message||e));}
       },error=>sayGame("Cloud snapshot listener failed: "+(error.message||error)));
       return;
     }
-    const ref=rtdb.ref("gameLinks/"+activeGameKey);
-    const onValue=async snapshot=>{
-      try{
-        const data=snapshot.val();
-        if(!data||data.ownerUid!==auth.currentUser.uid||data.gameKey!==activeGameKey){
-          sayGame("Waiting for a verified Realtime Database snapshot from your game.");
-          return;
-        }
-        if(typeof data.state!=="string"||!data.state){
-          if(!firestoreFallbackAttempted){
-            firestoreFallbackAttempted=true;
-            const oldDoc=await linkRef(activeGameKey).get();
-            if(oldDoc.exists){
-              const old=oldDoc.data();
-              if(old.ownerUid===auth.currentUser.uid&&old.gameKey===activeGameKey&&typeof old.state==="string"&&old.state){
-                await ensureDecoder();
-                const decoded=LZString.decompressFromBase64(old.state);
-                if(decoded){
-                  const imported=window.importCloudSnapshot(JSON.parse(decoded),old.updatedAt&&old.updatedAt.toDate?old.updatedAt.toDate():new Date(old.sentAt||Date.now()),activeGameKey);
-                  sayGame(imported?"Existing Firestore save loaded; waiting for fast cloud updates.":"Showing the newer game state; waiting for fast cloud updates.");
-                  return;
-                }
-              }
+
+    // Verify ownership using only the two small metadata fields. Do not attach
+    // a value listener to the parent gameLinks record: it contains the entire
+    // compressed save and would resend it for every child update.
+    const metaRef=rtdb.ref("gameLinks/"+key);
+    Promise.all([
+      metaRef.child("ownerUid").once("value"),
+      metaRef.child("gameKey").once("value")
+    ]).then(async ([ownerSnap,keySnap])=>{
+      if(!auth.currentUser||activeGameKey!==key)return;
+      if(ownerSnap.val()!==auth.currentUser.uid||keySnap.val()!==key){
+        sayGame("Cloud key ownership check failed.");
+        return;
+      }
+
+      const stateRef=metaRef.child("state");
+      const onFullSnapshot=async snapshot=>{
+        try{
+          const compressed=snapshot.val();
+          if(typeof compressed!=="string"||!compressed){
+            if(!firestoreFallbackAttempted){
+              firestoreFallbackAttempted=true;
+              await loadLatestSnapshot(true);
             }
+            sayGame("Live dashboard is separate; waiting for the next full save backup.");
+            return;
           }
-          sayGame("Your cloud key is linked. Waiting for the first Realtime Database snapshot.");
-          return;
-        }
-        await ensureDecoder();
-        const decoded=LZString.decompressFromBase64(data.state);
-        if(!decoded)throw new Error("The Realtime Database snapshot could not be decompressed.");
-        const imported=window.importCloudSnapshot(JSON.parse(decoded),new Date(data.sentAt||Date.now()),activeGameKey);
-        sayGame(imported?"Latest near-real-time cloud snapshot loaded.":"Showing the newer game state; cloud snapshot is current.");
-      }catch(e){sayGame("Realtime cloud snapshot could not be decoded: "+(e.message||e));}
-    };
-    realtimeUnsubscribe=onValue;
-    ref.on("value",onValue,error=>{
-      sayGame("Fast cloud channel unavailable; switching back to the existing Firestore cloud save. "+(error.message||error));
-      realtimeAvailable=false;
-      ref.off("value",onValue);
-      realtimeUnsubscribe=null;
-      startSnapshotListener();
+          await ensureDecoder();
+          const decoded=LZString.decompressFromBase64(compressed);
+          if(!decoded)throw new Error("The full cloud save could not be decompressed.");
+          const imported=window.importCloudSnapshot(JSON.parse(decoded),new Date(Date.now()),key);
+          sayGame(imported?"Full save backup loaded. Live dashboard updates are streaming separately.":"Live dashboard is current; full save backup checked.");
+        }catch(e){sayGame("Full cloud backup could not be decoded: "+(e.message||e));}
+      };
+      realtimeSnapshotUnsubscribe=onFullSnapshot;
+      stateRef.on("value",onFullSnapshot,error=>{
+        sayGame("Full save backup listener failed: "+(error.message||error));
+        if(!firestoreFallbackAttempted){firestoreFallbackAttempted=true;loadLatestSnapshot(true);}
+      });
+
+      const liveRef=rtdb.ref("gameLive/"+key);
+      const onLiveUpdate=snapshot=>{
+        try{
+          const data=snapshot.val();
+          if(!data||data.gameKey!==key||!data.payload||typeof data.payload!=="object")return;
+          const imported=typeof window.importLiveSnapshot==="function"&&window.importLiveSnapshot(
+            data.payload,new Date(data.sentAt||Date.now()),key
+          );
+          if(imported)sayGame("Fast live dashboard feed connected. Full save backup remains available separately.");
+        }catch(e){sayGame("Live dashboard update could not be rendered: "+(e.message||e));}
+      };
+      realtimeUnsubscribe=onLiveUpdate;
+      liveRef.on("value",onLiveUpdate,error=>{
+        sayGame("Fast live dashboard feed unavailable; full save backup remains active. "+(error.message||error));
+        liveRef.off("value",onLiveUpdate);
+        realtimeUnsubscribe=null;
+      });
+    }).catch(async e=>{
+      sayGame("Could not verify the fast cloud channel: "+(e.message||e));
+      if(!firestoreFallbackAttempted){firestoreFallbackAttempted=true;await loadLatestSnapshot(true);}
     });
   }
   async function loadAccount(user){
@@ -230,7 +250,8 @@
       loadAccount(user);
     }else{
       if(snapshotUnsubscribe){snapshotUnsubscribe();snapshotUnsubscribe=null;}
-      if(realtimeUnsubscribe&&rtdb&&activeGameKey){rtdb.ref("gameLinks/"+activeGameKey).off("value",realtimeUnsubscribe);realtimeUnsubscribe=null;}
+      if(realtimeUnsubscribe&&rtdb&&activeGameKey){rtdb.ref("gameLive/"+activeGameKey).off("value",realtimeUnsubscribe);realtimeUnsubscribe=null;}
+      if(realtimeSnapshotUnsubscribe&&rtdb&&activeGameKey){rtdb.ref("gameLinks/"+activeGameKey+"/state").off("value",realtimeSnapshotUnsubscribe);realtimeSnapshotUnsubscribe=null;}
       activeGameKey="";
       $("game-key-value").textContent="Sign in to create your one cloud key";
       $("game-key-copy").disabled=true;
