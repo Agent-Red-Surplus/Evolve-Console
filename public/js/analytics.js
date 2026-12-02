@@ -185,8 +185,37 @@
     const gameStatus = $("game-settings-status");
     if (gameStatus) gameStatus.textContent = message;
   });
+  // The console may load before Evolve finishes registering its message listener.
+  // Retry the ready handshake until live telemetry arrives or the opener disappears.
+  let readyHandshakeTimer = null;
+  function sendConsoleReady() {
+    if (liveConnected) {
+      if (readyHandshakeTimer !== null) {
+        window.clearInterval(readyHandshakeTimer);
+        readyHandshakeTimer = null;
+      }
+      return;
+    }
+    try {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({type:"EVOLVE_CONSOLE_READY"},GAME_ORIGIN);
+      } else if (readyHandshakeTimer !== null) {
+        window.clearInterval(readyHandshakeTimer);
+        readyHandshakeTimer = null;
+      }
+    } catch (err) {
+      console.warn("Evolve Console could not send the live connection handshake.", err);
+    }
+  }
   if (window.opener && !window.opener.closed) {
-    window.opener.postMessage({type:"EVOLVE_CONSOLE_READY"},GAME_ORIGIN);
+    sendConsoleReady();
+    readyHandshakeTimer = window.setInterval(sendConsoleReady, 500);
+    window.setTimeout(() => {
+      if (readyHandshakeTimer !== null) {
+        window.clearInterval(readyHandshakeTimer);
+        readyHandshakeTimer = null;
+      }
+    }, 20000);
   }
 
   window.importCloudSnapshot = function(state,savedAt,gameId) {
