@@ -93,6 +93,9 @@
       if(!doc.exists)return;
       const data=doc.data();
       if(data.ownerUid!==auth.currentUser.uid||data.gameKey!==activeGameKey||typeof data.state!=="string"||!data.state)return;
+      // Live telemetry is fresher than the 15-second cloud snapshot; don't
+      // decompress/parse the same large save in the background while connected.
+      if(liveConnected)return;
       try{
         await ensureDecoder();
         const decoded=LZString.decompressFromBase64(data.state);
