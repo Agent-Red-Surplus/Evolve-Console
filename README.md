@@ -1,4 +1,4 @@
-# Evolve Console-
+# Evolve Console
 
 An independent browser-based analytics dashboard for the Evolve Idle game.
 
