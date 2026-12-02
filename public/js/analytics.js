@@ -196,6 +196,53 @@
       : "No live game connection.";
   }
 
+  let analyticsModData = null;
+  function renderAnalyticsModData(payload) {
+    if (!payload) return;
+    const panel = $("mod-analytics-summary");
+    if (!panel) return;
+    try {
+      const parseRaw = value => value ? JSON.parse(value) : null;
+      const rawHistory = payload.history;
+      let history = null;
+      if (rawHistory) {
+        const parsed = rawHistory.startsWith("{")
+          ? rawHistory
+          : (window.LZString && window.LZString.decompressFromBase64(rawHistory));
+        history = parsed ? JSON.parse(parsed) : null;
+      }
+      const latest = parseRaw(payload.latest);
+      const runs = Array.isArray(history && history.runs) ? history.runs : [];
+      const rows = [
+        ["Mod status", "Connected"],
+        ["Completed runs recorded", fmt(runs.length)],
+        ["Milestone types tracked", fmt(Object.keys(history && history.milestones || {}).length)],
+        ["Current / latest run", latest && latest.run != null ? fmt(latest.run) : "Not recorded"],
+        ["Latest run universe", latest && latest.universe || "Not recorded"],
+        ["Latest run game days", latest && latest.totalDays != null ? fmt(latest.totalDays) : "Not recorded"],
+        ["Latest run milestones", latest && latest.milestones ? fmt(Object.keys(latest.milestones).length) : "Not recorded"]
+      ];
+      panel.innerHTML = renderTable(["Evolve Analytics mod metric","Recorded value"], rows,
+        "The Evolve Analytics mod has not recorded any run history yet.");
+      if (runs.length) {
+        const recent = runs.slice(-12).reverse().map((run,index)=>[
+          run.run == null ? "Run "+(runs.length-index) : fmt(run.run),
+          run.universe || "Unknown",
+          run.totalDays == null ? "—" : fmt(run.totalDays),
+          run.milestones ? fmt(Object.keys(run.milestones).length) : "0"
+        ]);
+        panel.innerHTML += renderTable(["Recent run","Universe","Game days","Milestones"], recent, "No completed runs.");
+      }
+    } catch (err) {
+      panel.innerHTML = '<p class="muted">Analytics mod data was received but could not be decoded. Update the userscript and reload the game.</p>';
+      console.warn("Could not decode Evolve Analytics mod data.", err);
+    }
+  }
+  window.addEventListener("message", event => {
+    if (!GAME_ORIGINS.has(event.origin) || (window.opener && event.source !== window.opener) || !event.data || event.data.type !== "EVOLVE_ANALYTICS_MOD_DATA") return;
+    analyticsModData = event.data.payload || null;
+    renderAnalyticsModData(analyticsModData);
+  });
   window.addEventListener("message", (event) => {
     if (!GAME_ORIGINS.has(event.origin) || (window.opener && event.source !== window.opener) || !event.data || event.data.type !== "EVOLVE_LIVE_STATE") return;
     if (!event.data.state || typeof event.data.state !== "object") return;
@@ -285,6 +332,11 @@
   }
 
   function render(g,filename) {
+    // Preserve the reader's position while the live snapshot refreshes tables.
+    const pageY = window.scrollY;
+    const tablePositions = Array.from(document.querySelectorAll(".table-scroll")).map(el => ({
+      top: el.scrollTop, left: el.scrollLeft
+    }));
     currentSave=g;
     recordSessionSnapshot(g);
     const resources=analyzeResources(g);
@@ -402,6 +454,15 @@
     $("save-results").hidden=false;
     $("demo-banner").hidden=true;
     $("import-status").textContent="Successfully decoded an Evolve save.";
+    if (analyticsModData) renderAnalyticsModData(analyticsModData);
+    // Recreated table wrappers receive their previous scroll offsets after layout.
+    window.requestAnimationFrame(() => {
+      document.querySelectorAll(".table-scroll").forEach((el,index) => {
+        const pos = tablePositions[index];
+        if (pos) { el.scrollTop = pos.top; el.scrollLeft = pos.left; }
+      });
+      if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo({ top: pageY, behavior: "instant" });
+    });
   }
 
   function activateAnalyticsTab(name) {
