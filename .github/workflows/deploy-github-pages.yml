@@ -1,6 +1,6 @@
 name: Deploy Evolve Console to GitHub Pages
-# Single Pages deployment workflow; legacy duplicate workflow removed.
-
+# Use a project-specific artifact name so stale artifacts from reruns
+# cannot collide with the deployment artifact.
 on:
   push:
     branches: [main]
@@ -60,6 +60,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: public
+          name: evolve-console-pages
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: evolve-console-pages
