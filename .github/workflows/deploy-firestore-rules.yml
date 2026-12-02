@@ -1,7 +1,13 @@
-name: Deploy Evolve Console Firestore rules
+name: Deploy Evolve Console Firebase security rules
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - database.rules.json
+      - firebase.json
+      - .github/workflows/deploy-firestore-rules.yml
 
 jobs:
   deploy-rules:
@@ -18,5 +24,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firestore security rules
-        run: firebase deploy --only firestore:rules --project "${{ secrets.FIREBASE_PROJECT_ID }}" --non-interactive
+      - name: Deploy Firestore and Realtime Database security rules
+        run: firebase deploy --only firestore:rules,database --project "${{ secrets.FIREBASE_PROJECT_ID }}" --non-interactive

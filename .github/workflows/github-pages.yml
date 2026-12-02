@@ -44,6 +44,7 @@ jobs:
             apiKey: process.env.FIREBASE_WEB_API_KEY,
             authDomain: "evolve-console-d6d9e.firebaseapp.com",
             projectId: "evolve-console-d6d9e",
+            databaseURL: "https://evolve-console-d6d9e-default-rtdb.firebaseio.com",
             appId: process.env.FIREBASE_WEB_APP_ID
           };
           fs.writeFileSync("public/js/firebase-config.js",
